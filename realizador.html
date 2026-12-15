@@ -71,6 +71,19 @@
   .embed header { display:none; }
   .setup { display:flex; flex-direction:column; gap:10px; max-width:480px; }
   .setup button { background:var(--c); color:var(--navy); }
+  .pz { position:relative; width:100%; aspect-ratio:1280/576; background:#000 center/cover no-repeat; border:2px solid var(--c); border-radius:10px; overflow:hidden; touch-action:none; }
+  .pz canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .pz .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#7f93c0; font-size:13px; text-align:center; padding:10px; pointer-events:none; }
+  .tiempo { display:flex; justify-content:space-between; font-size:13px; color:#b9c9ea; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .cartas { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .cartas div { position:relative; border-radius:6px; overflow:hidden; box-shadow:inset 0 0 0 1px var(--line); background:#0f1f45; aspect-ratio:.716; }
+  .cartas div.on { box-shadow:0 0 0 3px var(--yel); }
+  .cartas img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cartas b { position:absolute; right:3px; bottom:3px; background:#06102a; color:var(--yel); font-size:12px; border-radius:8px; padding:0 5px; }
+  .cartas i { position:absolute; left:3px; top:3px; background:var(--red); font-style:normal; font-size:11px; border-radius:6px; padding:0 4px; }
+  .seg { display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:center; margin-top:6px; }
+  .seg b { text-align:center; font-size:18px; }
+  #tabs.seis { grid-template-columns:repeat(6,1fr); }
 </style>
 </head>
 <body>
@@ -221,13 +234,89 @@
     <p class="muted">Detecta risas, sorpresas y voz muy animada y hace reaccionar al Digimon solo.</p>
     <div id="emos"></div>
   </section>
+  <!-- PARTIDA Y MAZO -->
+  <section id="t_par">
+    <h2>La partida</h2>
+    <div class="row"><select id="pa_sel"></select><button class="sm" style="flex:none" onclick="if(val('pa_sel'))cmd('/partida',{nombre:val('pa_sel')})">Cargar</button></div>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm" data-pm="completa" onclick="cmd('/partida/modo',{m:'completa'})">🖥️ Completa</button>
+      <button class="sm" data-pm="pantalla" onclick="cmd('/partida/modo',{m:'pantalla'})">📺 En plató</button>
+      <button class="sm" data-pm="off" onclick="cmd('/partida/modo',{m:'off'})">✖ Quitar</button>
+    </div>
+    <input type="range" id="pa_pos" min="0" max="240" step="0.5" value="0" style="padding:0;margin-top:12px" oninput="arrastrando=true" onchange="arrastrando=false;cmd('/partida/ir',{t:this.value})">
+    <div class="tiempo"><span id="pa_t">0:00</span><span id="pa_est"></span><span id="pa_d">0:00</span></div>
+    <div class="grid4" style="margin-top:8px">
+      <button onclick="cmd('/partida/saltar',{s:-10})">⏪ 10</button>
+      <button class="pri" id="pa_play" onclick="playPausa()">▶</button>
+      <button onclick="cmd('/partida/saltar',{s:10})">10 ⏩</button>
+      <button id="pa_lenta" onclick="cmd('/partida/lenta',{on: estado && estado.partida && estado.partida.lenta ? 0 : 1})">🐢</button>
+    </div>
+    <button class="warn" style="width:100%;margin-top:8px" onclick="cmd('/partida/repeticion',{s:8})">🔁 ¡Repetición! (8 s a cámara lenta)</button>
+
+    <h2>Pizarra</h2>
+    <div class="pz" id="pz"><div class="hint" id="pz_hint">Pulsa «Congelar y dibujar»: verás el fotograma y podrás dibujar encima con el dedo.</div><canvas id="pz_c" width="1280" height="576"></canvas></div>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm pri" onclick="congelar()">📸 Congelar y dibujar</button>
+      <button class="sm" onclick="cmd('/partida/borrar');limpiarPz()">🧽 Borrar</button>
+      <button class="sm" onclick="cmd('/partida/play');limpiarPz()">▶ Seguir</button>
+    </div>
+    <div class="grid3" style="margin-top:6px" id="pz_tipo">
+      <button class="sm on" data-v="flecha">➡️ Flecha</button><button class="sm" data-v="circulo">⭕ Círculo</button><button class="sm" data-v="libre">✏️ Libre</button>
+    </div>
+    <div class="grid4" style="margin-top:6px" id="pz_col">
+      <button class="sm on" data-v="amarillo" style="color:#ffc928">●</button><button class="sm" data-v="rojo" style="color:#ff3048">●</button><button class="sm" data-v="cian" style="color:#19d3ff">●</button><button class="sm" data-v="blanco">●</button>
+    </div>
+
+    <h2>Momentos clave</h2>
+    <div class="list" id="pa_mom"></div>
+    <input id="pa_mt" style="margin-top:8px" placeholder="Qué pasa (p. ej. ¡Evoluciona a SkullGreymon!)">
+    <div class="row" style="margin-top:8px"><input id="pa_mc" placeholder="Carta (opcional, BT1-023)"><button class="sm pri" style="flex:none" onclick="cmd('/partida/momento/add',{texto:val('pa_mt'),carta:val('pa_mc')});$('pa_mt').value='';$('pa_mc').value=''">📍 Marcar aquí</button></div>
+    <p class="muted">Se apunta en el segundo actual del vídeo. En directo, toca un momento: el vídeo salta ahí (3 s antes) y sale el rótulo.</p>
+
+    <h2>Marcador</h2>
+    <div class="row"><input id="pa_j1" placeholder="Jugador 1"><input id="pa_j2" placeholder="Jugador 2"></div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm pri" onclick="cmd('/partida/marcador',{j1:val('pa_j1')||(mk().j1||''),j2:val('pa_j2')||(mk().j2||''),on:1})">Mostrar marcador</button>
+      <button class="sm" onclick="cmd('/partida/marcador',{on:0})">Ocultar</button>
+    </div>
+    <div class="seg"><button class="sm" onclick="cmd('/partida/marcador',{s1:'-1'})">−</button><b id="mk1">Seg. J1: 5</b><button class="sm" onclick="cmd('/partida/marcador',{s1:'+1'})">＋</button></div>
+    <div class="seg"><button class="sm" onclick="cmd('/partida/marcador',{s2:'-1'})">−</button><b id="mk2">Seg. J2: 5</b><button class="sm" onclick="cmd('/partida/marcador',{s2:'+1'})">＋</button></div>
+    <div class="seg"><button class="sm" onclick="cmd('/partida/marcador',{turno:'-1'})">−</button><b id="mkt">Turno 1</b><button class="sm" onclick="cmd('/partida/marcador',{turno:'+1'})">＋</button></div>
+
+    <h2>Presentadores en pequeño</h2>
+    <div class="grid3" id="pa_pip">
+      <button class="sm" data-v="arriba_izq">↖</button><button class="sm" data-v="arriba_der">↗</button><button class="sm" data-v="off">Sin ventana</button>
+      <button class="sm" data-v="abajo_izq">↙</button><button class="sm" data-v="abajo_der">↘</button>
+    </div>
+    <label>Volumen del vídeo</label>
+    <input type="range" min="0" max="100" value="60" id="pa_vol" onchange="cmd('/partida/volumen',{v:this.value})" style="padding:0">
+
+    <h2>El mazo</h2>
+    <div class="row"><select id="mz_sel"></select><button class="sm" style="flex:none" onclick="if(val('mz_sel'))cmd('/mazo',{nombre:val('mz_sel')})">Cargar</button></div>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm" data-mm="completa" onclick="cmd('/mazo/modo',{m:'completa'})">🖥️ Completa</button>
+      <button class="sm" data-mm="pantalla" onclick="cmd('/mazo/modo',{m:'pantalla'})">📺 En plató</button>
+      <button class="sm" data-mm="off" onclick="cmd('/mazo/modo',{m:'off'})">✖ Quitar</button>
+    </div>
+    <p class="muted" id="mz_info"></p>
+    <div class="cartas" id="mz_cartas"></div>
+    <div id="mz_jug"></div>
+    <p class="muted">Toca una carta para resaltarla y revelarla en grande; otra vez para quitar el resalte. 🎬 = tiene una jugada marcada en la partida.</p>
+    <details style="margin-top:10px" id="mz_nuevo"><summary class="muted" style="font-size:14px">➕ Añadir un mazo (pegar la lista)</summary>
+      <input id="mz_nom" style="margin-top:8px" placeholder="Nombre del mazo (p. ej. Azul Veemon)">
+      <textarea id="mz_txt" style="margin-top:8px;min-height:140px;font-size:13px" placeholder="// DigimonCard.io Deck List&#10;4 Armadillomon BT1-027&#10;…"></textarea>
+      <button class="sm pri" style="width:100%;margin-top:8px" onclick="if(val('mz_nom')&&val('mz_txt'))cmd('/mazo/guardar',{nombre:val('mz_nom'),texto:$('mz_txt').value})">Guardar y mostrar</button>
+      <button class="sm" style="width:100%;margin-top:6px" onclick="if(val('mz_sel')&&confirmar('¿Borrar el mazo «'+val('mz_sel')+'»?'))cmd('/mazo/borrar',{nombre:val('mz_sel')})">🗑 Borrar el mazo seleccionado</button>
+    </details>
+  </section>
 </div>
 
-<nav class="tabs" id="tabs" style="display:none">
+<nav class="tabs seis" id="tabs" style="display:none">
   <button class="act" data-t="t_esc"><span>📋</span>Escaleta</button>
   <button data-t="t_cam"><span>🎥</span>Cámaras</button>
   <button data-t="t_rot"><span>📰</span>Rótulos</button>
   <button data-t="t_chat"><span>💬</span>Chat</button>
+  <button data-t="t_par"><span>🃏</span>Partida</button>
   <button data-t="t_emo"><span>😮</span>Emociones</button>
 </nav>
 
@@ -341,6 +430,7 @@ function pintar() {
     $("b_pausa").classList.toggle("on", !!estado.pausa);
     $("b_pausa").textContent = estado.pausa ? "▶ Quitar pausa" : "⏸ Volvemos enseguida";
   }
+  pintarPartida();
   $("ui_on").classList.toggle("on", !!estado.ui); $("ui_off").classList.toggle("on", !estado.ui);
   if (document.activeElement !== $("r_head")) $("r_head").placeholder = estado.headline || "Titular";
   if (document.activeElement !== $("r_tick")) $("r_tick").placeholder = estado.ticker || "Texto de la barra";
@@ -402,6 +492,99 @@ function borrar() {
   cmd("/escaleta/del", { index: editIdx }); cerrar();
 }
 
+
+// ---- Partida y mazo ----
+let arrastrando = false, rxPartida = 0, rxFirma = "", pzTipo = "flecha", pzCol = "amarillo";
+const mk = () => (estado && estado.partida && estado.partida.marcador) || {};
+const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function posActual() {
+  const pa = estado && estado.partida; if (!pa) return 0;
+  let p = pa.pos || 0;
+  if (pa.play) p += (Date.now() - rxPartida) / 1000 * (pa.lenta ? 0.5 : 1);
+  return Math.min(p, pa.dur || p);
+}
+function playPausa() { const pa = estado && estado.partida; if (pa && pa.play) cmd("/partida/pausa", { on: 1 }); else { cmd("/partida/play"); limpiarPz(); } }
+function pintarPartida() {
+  const pa = estado.partida || {}, mz = estado.mazo || {};
+  const sel = $("pa_sel"), l = pa.partidas || [];
+  if (sel.dataset.v !== l.join()) { sel.dataset.v = l.join(); sel.innerHTML = l.length ? l.map(n => `<option>${esc(n)}</option>`).join("") : `<option value="">(no hay partidas preparadas)</option>`; }
+  if (pa.nombre) sel.value = pa.nombre;
+  document.querySelectorAll("[data-pm]").forEach(b => b.classList.toggle("on", b.dataset.pm === (pa.modo || "off") && !!pa.nombre));
+  $("pa_pos").max = pa.dur || 1;
+  $("pa_d").textContent = mmss(pa.dur);
+  $("pa_play").textContent = pa.play ? "⏸" : "▶";
+  $("pa_lenta").classList.toggle("on", !!pa.lenta);
+  $("pa_est").textContent = !pa.nombre ? "sin partida" : pa.repeticion ? "🔁 repetición" : pa.lenta ? "🐢 cámara lenta" : pa.play ? "▶ reproduciendo" : "⏸ en pausa";
+  const ms = pa.momentos || [];
+  $("pa_mom").innerHTML = ms.map((m, i) => `
+    <div class="item"><div class="num" style="width:44px;border-radius:8px">${mmss(m.t)}</div>
+      <div class="txt" onclick="cmd('/partida/momento',{i:${i}})"><b style="white-space:normal">${esc(m.texto)}</b>${m.carta ? `<small>🃏 ${esc(m.carta)}</small>` : ""}</div>
+      <button class="sm ed" onclick="if(confirmar('¿Borrar este momento?'))cmd('/partida/momento/del',{i:${i}})">🗑</button></div>`).join("") || `<p class="muted">Aún no hay momentos marcados.</p>`;
+  const k = mk();
+  $("mk1").textContent = `${k.j1 || "J1"}: ${k.s1 ?? 5} seg.`; $("mk2").textContent = `${k.j2 || "J2"}: ${k.s2 ?? 5} seg.`; $("mkt").textContent = `Turno ${k.turno ?? 1}`;
+  if (document.activeElement !== $("pa_j1")) $("pa_j1").placeholder = k.j1 || "Jugador 1";
+  if (document.activeElement !== $("pa_j2")) $("pa_j2").placeholder = k.j2 || "Jugador 2";
+  document.querySelectorAll("#pa_pip button").forEach(b => b.classList.toggle("on", b.dataset.v === pa.pip));
+  if (document.activeElement !== $("pa_vol")) $("pa_vol").value = pa.volumen ?? 60;
+  // Mazo
+  const ms2 = $("mz_sel"), l2 = mz.mazos || [];
+  if (ms2.dataset.v !== l2.join()) { ms2.dataset.v = l2.join(); ms2.innerHTML = l2.length ? l2.map(n => `<option>${esc(n)}</option>`).join("") : `<option value="">(ningún mazo guardado)</option>`; }
+  if (mz.nombre) ms2.value = mz.nombre;
+  document.querySelectorAll("[data-mm]").forEach(b => b.classList.toggle("on", b.dataset.mm === (mz.modo || "off") && !!mz.nombre));
+  $("mz_info").textContent = mz.nombre ? `${mz.nombre.replace(/_/g, " ")} · ${mz.total} cartas${mz.cargando ? " · consultando datos de " + mz.cargando + " cartas…" : ""}` : "No hay mazo cargado.";
+  const conJugada = {}; ms.forEach((m, i) => { if (m.carta) conJugada[m.carta.toUpperCase()] = i; });
+  const cs = mz.cartas || [];
+  const firma = cs.map(c => c.codigo + c.n).join() + "|" + mz.clave + "|" + Object.keys(conJugada).join();
+  if ($("mz_cartas").dataset.v !== firma) {
+    $("mz_cartas").dataset.v = firma;
+    $("mz_cartas").innerHTML = cs.map(c => `<div class="${c.codigo === mz.clave ? "on" : ""}" onclick="cmd('/mazo/clave',{codigo:'${esc(c.codigo)}'})">
+      <img loading="lazy" src="${esc(imgURL(c.codigo))}" alt="${esc(c.nombre)}"><b>×${c.n}</b>${conJugada[c.codigo] !== undefined ? "<i>🎬</i>" : ""}</div>`).join("");
+  }
+  const j = mz.clave && conJugada[mz.clave] !== undefined ? conJugada[mz.clave] : -1;
+  $("mz_jug").innerHTML = j >= 0 ? `<button class="pri" style="width:100%;margin-top:8px" onclick="cmd('/partida',{modo:'completa'});cmd('/partida/momento',{i:${j}})">🎬 Ver la jugada de ${esc((cs.find(c => c.codigo === mz.clave) || {}).nombre || mz.clave)} (${mmss(ms[j].t)})</button>` : "";
+}
+setInterval(() => {
+  if (!estado || !estado.partida || arrastrando) return;
+  const p = posActual(); $("pa_pos").value = p; $("pa_t").textContent = mmss(p);
+}, 400);
+
+// Pizarra: se dibuja aquí y se manda al directo al levantar el dedo
+const pzc = $("pz_c"), pzx = pzc.getContext("2d");
+let trazo = null;
+function limpiarPz() { pzx.clearRect(0, 0, 1280, 576); }
+function congelar() { cmd("/partida/pausa", { on: 1 }); setTimeout(() => cmd("/partida/foto"), 350); toast("Pidiendo el fotograma…"); }
+function pzPunto(e) {
+  const r = pzc.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e;
+  return [Math.min(1, Math.max(0, (t.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (t.clientY - r.top) / r.height))];
+}
+function pzDibujar(pts, tipo, col) {
+  pzx.strokeStyle = { amarillo:"#ffc928", rojo:"#ff3048", cian:"#19d3ff", blanco:"#fff" }[col]; pzx.lineWidth = 10; pzx.lineCap = "round"; pzx.lineJoin = "round";
+  pzx.beginPath();
+  const P = p => [p[0] * 1280, p[1] * 576];
+  if (tipo === "circulo") { const [cx, cy] = P(pts[0]), [ex, ey] = P(pts[pts.length - 1]); pzx.arc(cx, cy, Math.max(12, Math.hypot(ex - cx, ey - cy)), 0, Math.PI * 2); }
+  else if (tipo === "flecha") { const [ax, ay] = P(pts[0]), [bx, by] = P(pts[pts.length - 1]); pzx.moveTo(ax, ay); pzx.lineTo(bx, by);
+    const an = Math.atan2(by - ay, bx - ax); pzx.moveTo(bx, by); pzx.lineTo(bx - 34 * Math.cos(an - .55), by - 34 * Math.sin(an - .55)); pzx.moveTo(bx, by); pzx.lineTo(bx - 34 * Math.cos(an + .55), by - 34 * Math.sin(an + .55)); }
+  else pts.forEach((p, i) => { const [x, y] = P(p); i ? pzx.lineTo(x, y) : pzx.moveTo(x, y); });
+  pzx.stroke();
+}
+function pzInicio(e) { e.preventDefault(); trazo = [pzPunto(e)]; }
+function pzMover(e) { if (!trazo) return; e.preventDefault(); const p = pzPunto(e), u = trazo[trazo.length - 1]; if (Math.hypot(p[0] - u[0], p[1] - u[1]) > 0.008) trazo.push(p); }
+function pzFin(e) {
+  if (!trazo) return; e.preventDefault();
+  let pts = trazo; trazo = null;
+  if (pts.length < 2) pts = [pts[0], [pts[0][0] + 0.03, pts[0][1]]];
+  if (pts.length > 80) { const k = pts.length / 80; pts = Array.from({ length: 80 }, (_, i) => pts[Math.floor(i * k)]).concat([pts[pts.length - 1]]); }
+  pzDibujar(pts, pzTipo, pzCol);
+  cmd("/partida/trazo", { tipo: pzTipo, c: pzCol, p: pts.map(p => p[0].toFixed(3) + "," + p[1].toFixed(3)).join(";") });
+}
+["touchstart", "mousedown"].forEach(ev => pzc.addEventListener(ev, pzInicio, { passive: false }));
+["touchmove", "mousemove"].forEach(ev => pzc.addEventListener(ev, pzMover, { passive: false }));
+["touchend", "mouseup", "mouseleave"].forEach(ev => pzc.addEventListener(ev, pzFin, { passive: false }));
+function grupo(id, cb) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener("click", () => { document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v); })); }
+grupo("pz_tipo", v => pzTipo = v);
+grupo("pz_col", v => pzCol = v);
+document.querySelectorAll("#pa_pip button").forEach(b => b.addEventListener("click", () => cmd("/partida/pip", { pos: b.dataset.v })));
+
 // ---- Conexión ----
 function estadoConexion() {
   const c = $("conn"), ok = Date.now() - lastRx < 10000;
@@ -418,7 +601,7 @@ if (!ROOM) {
   $("app").style.display = "block"; $("tabs").style.display = "grid";
   if (MODO_INV) {
     document.querySelectorAll('#tabs [data-t="t_cam"], #tabs [data-t="t_emo"]').forEach(b => b.remove());
-    $("tabs").style.gridTemplateColumns = "1fr 1fr 1fr";
+    $("tabs").style.gridTemplateColumns = "1fr 1fr 1fr 1fr";
     $("emision").remove();
     $("programas").style.display = "none";   // cargar un programa sustituye toda la escaleta: solo el realizador   // la emisión (cabecera, pausa, cierre) la lleva el realizador
   }
@@ -432,9 +615,15 @@ if (!ROOM) {
   window.addEventListener("message", e => {
     if (e.source !== $("vdo").contentWindow || !e.data) return;
     const d = e.data.dataReceived;
+    if (d && d.digifoto) {
+      $("pz").style.backgroundImage = `url(data:image/jpeg;base64,${d.digifoto})`; $("pz_hint").style.display = "none"; limpiarPz();
+    }
     if (d && d.digiestado) {
       lastRx = Date.now(); estadoConexion();
       const txt = JSON.stringify(d.digiestado);
+      // El puente repite el último estado cada 4 s: solo reiniciamos el reloj si la posición cambió de verdad
+      const pp = d.digiestado.partida;
+      if (pp) { const f = pp.pos + "|" + pp.play + "|" + pp.lenta; if (f !== rxFirma) { rxFirma = f; rxPartida = Date.now(); } }
       if (txt !== pintado) { pintado = txt; estado = d.digiestado; pintar(); }   // solo redibuja si cambió algo
     }
   });
