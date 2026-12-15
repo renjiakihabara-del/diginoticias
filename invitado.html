@@ -49,6 +49,14 @@
   #rz { width:100%; border:0; height:calc(100dvh - 190px); min-height:420px; border-radius:12px; display:none; }
   body.modo-rz .mic iframe { height:48px; }   /* el micro sigue abierto, solo se encoge */
   body.modo-rz .tag { font-size:16px; padding:3px 10px; }
+  .prog { position:relative; border-radius:12px; overflow:hidden; background:#000; aspect-ratio:16/9; box-shadow:inset 0 0 0 2px #24427f; }
+  .prog iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .prog .lbl { position:absolute; left:8px; top:8px; z-index:2; background:#e8122d; color:#fff; font-size:11px; font-weight:800; padding:2px 7px; border-radius:4px; pointer-events:none; }
+  .prog .off { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#7f93c0; font-size:14px; text-align:center; padding:10px; }
+  .progbar { display:flex; justify-content:flex-end; margin-top:-6px; }
+  .progbar button { background:none; border:0; color:#9fb3dc; font-size:13px; padding:4px; }
+  body.sin-prog .prog { display:none; }
+  body.modo-rz .prog { width:60%; align-self:center; }
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -73,6 +81,8 @@
 
 <main id="app" style="display:none">
   <div class="tag" id="name">GATOMON</div>
+  <div class="prog" id="prog"><div class="off">Esperando la señal del programa…</div><span class="lbl">PROGRAMA</span><iframe id="progv" allow="autoplay"></iframe></div>
+  <div class="progbar"><button id="progbtn" onclick="verPrograma()">Ocultar programa</button></div>
   <div class="mic"><iframe id="vdo" allow="microphone; autoplay"></iframe></div>
   <div class="rztab" id="rztab" style="display:none">
     <button class="act" onclick="vista(false)">🎙️ Presentar</button>
@@ -121,7 +131,9 @@ if (!ROOM || !ID) {
   document.getElementById("name").textContent = ID;
   const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
   const vdo = document.getElementById("vdo");
-  vdo.src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent(ID + "_" + sufijo(ROOM))}&label=${encodeURIComponent(ID)}&videodevice=0&autostart&nopreview&cleanish`;
+  vdo.src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent(ID + "_" + sufijo(ROOM))}&label=${encodeURIComponent(ID)}&videodevice=0&novideo&autostart&nopreview&cleanish`;
+  // Lo que sale en el directo (cámara virtual de OBS), sin sonido para no oírse a uno mismo
+  document.getElementById("progv").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&view=${encodeURIComponent("programa_" + sufijo(ROOM))}&scene&noaudio&cleanoutput&transparent`;
   const grid = document.getElementById("grid"), estado = document.getElementById("estado");
   let lock = 0;
   for (const [key, emoji, label] of EMOTES) {
@@ -153,6 +165,18 @@ if (!ROOM || !ID) {
 }
 
 let escaleta = null, lastRx = 0, pintado = "";
+// Ocultar el programa ahorra datos en el móvil; se recuerda entre visitas
+function verPrograma(forzar) {
+  let oculto = document.body.classList.contains("sin-prog");
+  oculto = forzar === undefined ? !oculto : forzar;
+  document.body.classList.toggle("sin-prog", oculto);
+  const f = document.getElementById("progv");
+  if (oculto) { f.dataset.src = f.src || f.dataset.src; f.removeAttribute("src"); }
+  else if (!f.src && f.dataset.src) f.src = f.dataset.src;
+  document.getElementById("progbtn").textContent = oculto ? "📺 Ver programa" : "Ocultar programa";
+  try { localStorage.setItem("diginoticias_sinprog", oculto ? "1" : ""); } catch {}
+}
+if (ROOM && ID) { try { if (localStorage.getItem("diginoticias_sinprog")) verPrograma(true); } catch {} }
 // Todos los invitados pueden montar el programa (escaleta y rótulos) sin dejar de hablar.
 // Con &realizador=1 además manejan cámaras y emociones de todos.
 const DIRECTOR = Q.get("realizador") === "1";
