@@ -119,22 +119,14 @@
     <div class="row"><select id="p_sel"></select><button class="sm" style="flex:none" onclick="cargarPrograma()">Cargar</button><button class="sm" style="flex:none" onclick="if(val('p_sel')&&confirmar('¿Borrar «'+val('p_sel')+'»?'))cmd('/escaleta/borrar',{nombre:val('p_sel')})">🗑</button></div>
     <div class="row" style="margin-top:8px"><input id="p_nom" placeholder="Nombre (p. ej. Programa 12 · BT20)"><button class="sm pri" style="flex:none" onclick="cmd('/escaleta/guardar',{nombre:val('p_nom')})">Guardar</button></div>
     <p class="muted">Guarda la escaleta actual con un nombre para reutilizarla como plantilla o repetir un programa.</p>
-    <h2>Importar y exportar (.md)</h2>
-    <p class="muted">Escribe el programa en un archivo Markdown (o pídeselo a una IA con la plantilla) y cárgalo aquí: se monta la escaleta entera con guion, cartas, vídeos y planos.</p>
-    <div class="grid2">
-      <button class="sm" onclick="$('imp_file').click()">📂 Abrir archivo .md</button>
-      <button class="sm" onclick="$('imp_pegar').style.display='block';$('imp_txt').focus()">📋 Pegar texto</button>
-    </div>
-    <input type="file" id="imp_file" accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="leerArchivo(this)">
-    <div id="imp_pegar" style="display:none;margin-top:8px">
-      <textarea id="imp_txt" style="min-height:160px;font-size:13px" placeholder="# Programa: …&#10;&#10;## Tema: …&#10;- presenta: Gatomon&#10;…"></textarea>
-      <button class="sm pri" style="width:100%;margin-top:6px" onclick="analizarMD($('imp_txt').value)">Revisar</button>
+    <h2>Importar y exportar (Markdown)</h2>
+    <p class="muted">Pega aquí un programa en Markdown y pulsa «Revisar». «Exportar» pone aquí la escaleta actual en Markdown y la copia al portapapeles.</p>
+    <textarea id="imp_txt" style="min-height:160px;font-size:13px" placeholder="# Programa: …&#10;&#10;## Titular del tema&#10;- presenta: Gatomon&#10;…&#10;&#10;Guion…"></textarea>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm pri" onclick="analizarMD($('imp_txt').value)">📋 Revisar e importar</button>
+      <button class="sm" onclick="exportarMD()">📤 Exportar</button>
     </div>
     <div id="imp_prev"></div>
-    <div class="grid2" style="margin-top:10px">
-      <button class="sm" onclick="exportarMD()">⬇️ Exportar escaleta (.md)</button>
-      <button class="sm" onclick="descargar('plantilla_programa_IA.md', PLANTILLA_IA)">🤖 Plantilla para la IA</button>
-    </div>
     </div>
   </section>
 
@@ -634,7 +626,7 @@ function ayudaGuion() {
 }
 
 
-// ---- Programas en Markdown: importar, exportar y plantilla para una IA ----
+// ---- Programas en Markdown: pegar para importar y exportar ----
 const PLANOS_MD = { "primer plano": "close", "primerplano": "close", close: "close", lateral: "side", side: "side", dos: "two", "dos presentadores": "two", two: "two",
   acercamiento: "push", "acercamiento lento": "push", push: "push", general: "wide", wide: "wide", travelling: "travelling", grua: "crane", "grúa": "crane", crane: "crane",
   auto: "auto", automatico: "", "automático": "", "sigue voz": "auto", "sigue a quien habla": "auto" };
@@ -697,18 +689,7 @@ function cargarImportado(anadir) {
   cmd("/escaleta/set", { items });
   if ($("imp_guardar") && $("imp_guardar").checked) setTimeout(() => cmd("/escaleta/guardar", { nombre: (importado.titulo || "importado").slice(0, 40) }), 800);
   $("imp_prev").innerHTML = `<p class="muted" style="color:#2bd46a">✅ Cargado: ${importado.items.length} temas.</p>`;
-  $("imp_pegar").style.display = "none"; $("imp_txt").value = ""; importado = null;
-}
-function leerArchivo(inp) {
-  const f = inp.files && inp.files[0]; if (!f) return;
-  if (f.size > 300000) return toast("Archivo demasiado grande");
-  f.text().then(analizarMD); inp.value = "";
-}
-function descargar(nombre, texto) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([texto], { type: "text/markdown;charset=utf-8" }));
-  a.download = nombre; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  $("imp_txt").value = ""; importado = null;
 }
 function exportarMD() {
   if (!estado) return toast("Esperando al directo…");
@@ -725,72 +706,11 @@ function exportarMD() {
     if (x.ultima_hora) md += `- última hora: sí\n`;
     if (x.notas) md += `\n${x.notas.trim()}\n`;
   }
-  descargar((nom.replace(/[^\wáéíóúñü .-]+/gi, "").trim().replace(/\s+/g, "_") || "programa") + ".md", md);
+  $("imp_txt").value = md;
+  $("imp_prev").innerHTML = "";
+  const ok = () => toast("Copiado al portapapeles ✓"), mal = () => { $("imp_txt").select(); toast("Selecciona y copia el texto"); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(md).then(ok, mal); else mal();
 }
-const PLANTILLA_IA = `# Plantilla para que una IA prepare un programa de DIGI·NOTICIAS
-
-Copia todo este texto en tu IA (Claude, ChatGPT…), añade al final las noticias o enlaces de esta semana y pídele el programa. Luego guarda la respuesta como archivo .md (o pégala) en la página de Realización → Escaleta → Importar.
-
----
-
-Eres guionista de **DIGI·NOTICIAS**, un telediario en directo en Twitch sobre el juego de cartas **Digimon Card Game** (y su app Digimon Alysion) y novedades de la franquicia Digimon. Lo presentan cuatro Digimon, a los que ponen voz invitados en directo:
-
-- **Gatomon**: presentadora principal; abre y cierra el programa, cercana y con energía.
-- **Dracomon**: entusiasta, reacciona con emoción a las cartas fuertes y a los torneos.
-- **Duftmon**: estratega serio; analiza metajuego, mazos y prohibiciones.
-- **Gatchmon**: investigador con lupa; rumores, filtraciones, curiosidades y datos.
-
-Con las noticias que te doy al final, escribe el programa **en español** y responde **solo con el Markdown**, siguiendo exactamente este formato:
-
-\`\`\`
-# Programa: <nombre del programa, p. ej. DIGI·NOTICIAS 12 · Especial BT-25>
-
-## <Titular del tema (máx. 90 caracteres)>
-- presenta: <Gatomon | Dracomon | Duftmon | Gatchmon>
-- plano: <primer plano | lateral | dos | acercamiento | general | travelling | grúa | sigue a quien habla>
-- barra: <texto corto para la barra de «Últimas» (máx. 120 caracteres)>
-- imagen: <código de carta como BT14-001, o enlace https a una imagen>   (opcional)
-- revelar: <sí | no>   (sí = la carta aparece girando a pantalla completa al empezar)
-- gesto: <senalar | pensar | celebrar | especial>   (opcional)
-- última hora: <sí | no>
-
-<Guion que leerá el presentador en el teleprompter, 60–180 palabras, frases cortas y naturales para decir en voz alta.>
-\`\`\`
-
-Reglas:
-1. Entre 4 y 8 temas. El primero es una bienvenida corta de Gatomon y el último una despedida.
-2. Reparte los temas entre los cuatro presentadores según su personalidad.
-3. Dentro del guion puedes poner **órdenes entre corchetes** que el directo ejecuta solo:
-   - \`[video ENLACE-DE-YOUTUBE]\` → vídeo de fondo (tráiler, anuncio). Ponlo **al principio** del guion para que salga nada más empezar el tema. Añade \`completa\` detrás del enlace para verlo a pantalla completa.
-   - \`[imagen BT14-001]\` → muestra una carta o imagen 5 segundos junto al presentador.
-   - \`[carta BT14-001]\` → revela una carta a lo grande.
-   - \`[rotulo Título | subtítulo]\` → rótulo informativo.
-   - \`[ultimahora Texto]\` → cartel de ¡Última hora!
-   - \`[camara primer-plano-o-otro presentador]\`: usa \`[camara close dracomon]\`, \`[camara push gatomon]\`, \`[camara wide]\`, \`[camara two duftmon]\` y termina con \`[camara auto]\`.
-   - \`[emocion sorpresa]\` (o emocion, risa, enfado, pena, saludo, asentir, negar), \`[sonido campana]\` (barrido, campana, tic), \`[quitar]\` (quita vídeo e imagen).
-   Las órdenes del medio del guion se lanzan cuando el presentador llega a ellas al leer.
-4. **No inventes enlaces ni códigos de carta.** Usa solo los que aparezcan en las noticias que te doy; si no estás seguro de uno, no pongas esa orden.
-5. Cita la fuente en el guion cuando sea un rumor o una filtración («según…»).
-6. Nada de texto fuera del Markdown: ni introducciones ni explicaciones.
-
-Ejemplo de un tema:
-
-\`\`\`
-## Bandai presenta Digimon Crest Azul
-- presenta: Gatomon
-- plano: primer plano
-- barra: Nueva serie de animación · Estreno en 2027
-- última hora: sí
-
-[video https://www.youtube.com/watch?v=XXXXXXXXXXX]
-¡Atención, Tamers! Bandai acaba de presentar oficialmente Digimon Crest Azul, la nueva serie de animación.
-[rotulo Digimon Crest Azul | Estreno en 2027] Será la undécima serie de la franquicia y estará ambientada en una academia.
-[emocion sorpresa] ¿Qué os parece el diseño del nuevo compañero? ¡Contádnoslo en el chat!
-\`\`\`
-
-## Noticias de esta semana
-(pega aquí las noticias, enlaces de YouTube y códigos de carta)
-`;
 
 // ---- Conexión ----
 function estadoConexion() {
