@@ -43,11 +43,10 @@
   .esclist button { text-align:left; font-weight:600; padding:10px; }
   .esclist button.cur { box-shadow:inset 0 0 0 2px var(--c); background:#13306a; }
   .rztab { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .rztab button { border:0; border-radius:10px; padding:10px; font-size:15px; font-weight:800; color:#9fb3dc; background:#0e1d44; box-shadow:inset 0 0 0 1px #24427f; }
+  .rztab button { border:0; border-radius:10px; padding:7px; font-size:14px; font-weight:800; color:#9fb3dc; background:#0e1d44; box-shadow:inset 0 0 0 1px #24427f; }
   .rztab button.act { color:var(--navy); background:var(--c); box-shadow:none; }
-  body.modo-rz #grid, body.modo-rz #estado, body.modo-rz #esc, body.modo-rz .hint, body.modo-rz #minombre { display:none !important; }
-  #rz { width:100%; border:0; height:calc(100dvh - 190px); min-height:420px; border-radius:12px; display:none; }
-  body.modo-rz .mic iframe { height:48px; }   /* el micro sigue abierto, solo se encoge */
+  body.modo-rz #grid, body.modo-rz #estado, body.modo-rz #esc, body.modo-rz .hint, body.modo-rz #mas, body.modo-rz #navtema { display:none !important; }
+  #rz { width:100%; border:0; height:calc(100dvh - min(56.25vw, 480px) - 150px); min-height:360px; border-radius:12px; display:none; }
   body.modo-rz .tag { font-size:16px; padding:3px 10px; }
   .prog { position:relative; border-radius:12px; overflow:hidden; background:#000; aspect-ratio:16/9; box-shadow:inset 0 0 0 2px #24427f; }
   .prog iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
@@ -55,15 +54,15 @@
   .prog .off { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#7f93c0; font-size:14px; text-align:center; padding:10px; }
   .progbar { display:flex; justify-content:flex-end; margin-top:-6px; }
   .progbar button { background:none; border:0; color:#9fb3dc; font-size:13px; padding:4px; }
-  .progwrap { aspect-ratio:16/9; width:100%; }
+  /* El programa se queda fijo arriba, a todo lo ancho: el resto se desplaza por debajo */
+  .progwrap { position:sticky; top:0; z-index:40; background:var(--bg); padding:calc(4px + env(safe-area-inset-top)) 0 4px; margin:-4px 0 0; width:100%; }
+  .progwrap .prog { max-width:860px; margin:0 auto; }
   body.sin-prog .progwrap { display:none; }
-  body.modo-rz .progwrap { width:60%; align-self:center; }
-  /* Al bajar con el scroll el programa se queda flotando arriba a la derecha (sin recargar el vídeo) */
-  .prog.flota { position:fixed; top:calc(8px + env(safe-area-inset-top)); right:8px; width:min(48vw, 360px); z-index:50;
-    box-shadow:0 6px 24px rgba(0,0,0,.6), inset 0 0 0 2px var(--c); transition:width .2s; }
-  .prog.flota.grande { width:calc(100vw - 16px); }
-  .prog.flota .off { font-size:11px; }
-  .prog.flota::after { content:""; position:absolute; inset:0; z-index:3; }   /* recoge el toque para agrandar */
+  /* Reacciones en una fila que se desliza: a mano sin dejar de leer */
+  .grid { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; flex:none; scroll-snap-type:x proximity; }
+  .grid::-webkit-scrollbar { display:none; }
+  .grid button.e { min-width:76px; min-height:66px; padding:6px 4px; font-size:12px; border-radius:14px; scroll-snap-align:start; flex:none; }
+  .grid button.e span { font-size:28px; }
   .gestos { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .gestos button { border:0; border-radius:12px; padding:10px 4px; font-size:13px; font-weight:800; color:#fff; background:#0e1d44; box-shadow:inset 0 0 0 2px #2a4a8a; touch-action:manipulation; }
   .gestos button span { display:block; font-size:24px; }
@@ -73,8 +72,8 @@
   .tp .cab { display:flex; align-items:center; gap:8px; font-size:12px; color:#9fb3dc; margin:2px 4px 6px; }
   .tp .cab b { color:#fff; font-size:13px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tp .cab .tuyo { background:var(--c); color:var(--navy); font-weight:900; padding:2px 8px; border-radius:6px; }
-  .tp .vent { position:relative; height:var(--tph, 34vh); overflow:hidden; border-radius:8px; background:#04070f; }
-  .tp .txt { position:absolute; left:0; right:0; top:0; padding:0 14px calc(var(--tph, 34vh) * .7); font-size:var(--tpf, 26px); line-height:1.45; font-weight:700; color:#f3f6ff; white-space:pre-wrap; will-change:transform; }
+  .tp .vent { position:relative; height:var(--tph, 30vh); overflow:hidden; border-radius:8px; background:#04070f; }
+  .tp .txt { position:absolute; left:0; right:0; top:0; padding:0 14px calc(var(--tph, 30vh) * .7); font-size:var(--tpf, 26px); line-height:1.45; font-weight:700; color:#f3f6ff; white-space:pre-wrap; will-change:transform; }
   .tp .linea { position:absolute; left:0; right:0; top:28%; height:2px; background:var(--c); opacity:.55; z-index:2; pointer-events:none; }
   .tp .linea::before { content:"▶"; position:absolute; left:2px; top:-13px; color:var(--c); font-size:16px; }
   .tp .sombra { position:absolute; left:0; right:0; top:0; height:22%; background:linear-gradient(#04070f, transparent); z-index:1; pointer-events:none; }
@@ -82,7 +81,7 @@
   .tp .cmd.hecho { opacity:.4; border-color:#2bd46a; color:#2bd46a; }
   .tp .ctl { display:grid; grid-template-columns:auto 1fr auto; gap:8px; margin-top:8px; }
   .tp .ctl button { border:0; border-radius:12px; padding:12px; font-size:15px; font-weight:800; color:#fff; background:#16306b; box-shadow:inset 0 0 0 2px #2a4a8a; touch-action:none; user-select:none; -webkit-user-select:none; }
-  .tp .ctl .av { background:var(--c); color:var(--navy); box-shadow:none; font-size:18px; padding:16px; }
+  .tp .ctl .av { background:var(--c); color:var(--navy); box-shadow:none; font-size:15px; padding:14px 6px; white-space:nowrap; }
   .tp .ctl .av.on { filter:brightness(1.25); transform:scale(.98); }
   .tp .aj { display:flex; gap:10px; align-items:center; font-size:12px; color:#9fb3dc; margin-top:8px; }
   .tp .aj input { flex:1; }
@@ -96,6 +95,26 @@
   #avisoMute { display:none; background:#e8122d; color:#fff; font-weight:800; text-align:center; border-radius:10px; padding:6px; font-size:14px; }
   body.silenciado #avisoMute { display:block; }
   body.modo-rz .cabecera button { width:44px; height:40px; font-size:20px; }
+  .vozind { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:#9fb3dc; text-align:right; line-height:1.15; }
+  .vozind i { width:12px; height:12px; border-radius:50%; background:#555; flex:none; }
+  .vozind.ok i { background:#2bd46a; box-shadow:0 0 10px #2bd46a; } .vozind.ok { color:#bff5d2; }
+  .vozind.mal i { background:#e8122d; }
+  .aviso { display:none; border-radius:10px; padding:8px 10px; font-size:14px; font-weight:800; text-align:center; }
+  .aviso.on { display:block; }
+  #avisoConexion { background:#7a0f1c; border:2px solid #e8122d; }
+  #avisoProximo { background:#3d3300; border:2px solid #ffcf33; color:#ffe9a0; }
+  .bienvenida { background:#0b1838; border:2px solid var(--c); border-radius:14px; padding:10px; }
+  .bienvenida h3 { margin:0 0 6px; font-size:16px; }
+  .bienvenida p { margin:0 0 8px; font-size:13px; color:#b9c9ea; }
+  .bienvenida .mic iframe { height:200px; }
+  .bienvenida.recogida { position:fixed; left:0; bottom:0; width:2px; height:2px; overflow:hidden; opacity:0; pointer-events:none; padding:0; border:0; }
+  .navtema { display:grid; grid-template-columns:1fr 1.6fr; gap:8px; }
+  .navtema button { border:0; border-radius:12px; padding:14px; font-size:16px; font-weight:800; color:#fff; background:#16306b; box-shadow:inset 0 0 0 2px #2a4a8a; touch-action:manipulation; }
+  .navtema button.pri { background:var(--c); color:var(--navy); box-shadow:none; }
+  #mas { background:#0b1838; border:1px solid #24427f; border-radius:14px; padding:6px 12px; }
+  #mas summary { font-size:15px; font-weight:800; color:#cfe2ff; }
+  #mas .fila { display:flex; gap:8px; margin:8px 0; }
+  #mas .fila button, #mas > button { border:0; border-radius:8px; padding:10px 12px; font-weight:800; background:#16306b; color:#fff; box-shadow:inset 0 0 0 1px #2a4a8a; }
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -123,42 +142,56 @@
     <div class="tag" id="name">GATOMON</div>
     <button id="b_mic" onclick="toggleMic()" title="Silenciar mi micro">🎤<small>MICRO</small></button>
     <button id="b_oido" onclick="cambiarOido()" title="Volumen de lo que oyes">🔊<small>OÍR</small></button>
+    <div class="vozind" id="vozind"><i></i><span>Conectando…</span></div>
   </div>
-  <div id="avisoMute">🔇 Tu micro está silenciado · toca 🎤 para volver</div>
   <div class="progwrap" id="progwrap"><div class="prog" id="prog"><div class="off">Esperando la señal del programa…</div><span class="lbl">PROGRAMA</span><iframe id="progv" allow="autoplay"></iframe></div></div>
-  <div class="progbar"><button id="progbtn" onclick="verPrograma()">Ocultar programa</button></div>
+  <div class="aviso" id="avisoMute" style="background:#e8122d">🔇 Tu micro está silenciado · toca 🎤 para volver</div>
+  <div class="aviso" id="avisoConexion">📡 Sin conexión con el directo. Revisa los datos o el wifi; se reconecta solo.</div>
+  <div class="aviso" id="avisoProximo"></div>
+  <div class="bienvenida" id="bienvenida">
+    <h3>👋 Entra con tu micro</h3>
+    <p>Pulsa el botón del recuadro y <b>permite el micrófono</b>. En cuanto el directo te oiga, este recuadro se recoge solo y arriba verás <b>● Se te oye</b>.</p>
+    <div class="mic"><iframe id="vdo" allow="microphone; autoplay"></iframe></div>
+  </div>
+  <div class="rztab" id="rztab" style="display:none">
+    <button class="act" onclick="vista(false)">🎙️ Presentar</button>
+    <button onclick="vista(true)" id="rzbtn">📋 Escaleta y rótulos</button>
+  </div>
+  <iframe id="rz"></iframe>
   <div class="tp" id="tp" style="display:none">
     <div class="cab"><span>GUION</span><b id="tp_tit"></b><span class="tuyo" id="tp_tuyo" style="display:none">¡Te toca!</span></div>
     <div class="vent" id="tp_vent"><div class="sombra"></div><div class="linea"></div><div class="txt" id="tp_txt"></div></div>
     <div class="ctl">
       <button id="tp_atras" title="Mantén para retroceder">⏫</button>
-      <button class="av" id="tp_av">⏬ Mantén para avanzar</button>
+      <button class="av" id="tp_av">⏬ MANTÉN PARA AVANZAR</button>
       <button onclick="tpIr(0)" title="Al principio">↺</button>
     </div>
     <div class="aj">🐢<input type="range" id="tp_vel" min="20" max="160" value="60">🐇 &nbsp; A<input type="range" id="tp_tam" min="18" max="40" value="26" style="max-width:90px">A</div>
   </div>
-  <div class="mic"><iframe id="vdo" allow="microphone; autoplay"></iframe></div>
-  <div class="rztab" id="rztab" style="display:none">
-    <button class="act" onclick="vista(false)">🎙️ Presentar</button>
-    <button onclick="vista(true)" id="rzbtn">📋 Escaleta, rótulos y chat</button>
-  </div>
-  <iframe id="rz"></iframe>
-  <p class="hint">Tu micro va al directo por este recuadro (dale permiso si te lo pide). Pulsa un botón para que tu Digimon reaccione.</p>
   <div class="grid" id="grid"></div>
-  <div class="gestos" id="gestos"></div>
-  <div class="row" id="minombre" style="display:flex;gap:8px">
-    <input id="nombre" placeholder="Tu nombre (sale bajo tu Digimon)" style="flex:1;background:#0f1f45;color:#fff;border:1px solid #2a4a8a;border-radius:8px;padding:10px;font-size:15px">
-    <button onclick="ponerNombre()" style="border:0;border-radius:8px;padding:0 14px;font-weight:800;background:var(--c);color:var(--navy)">OK</button>
+  <div class="navtema" id="navtema">
+    <button onclick="orden('/escaleta/prev')">◀ Anterior</button>
+    <button class="pri" onclick="orden('/escaleta/next')">Siguiente tema ▶</button>
   </div>
   <div id="estado"></div>
   <div class="esc" id="esc" style="display:none">
     <div id="esc_cur"></div>
-    <div class="escnav">
-      <button onclick="orden('/escaleta/prev')">◀ Anterior</button>
-      <button class="pri" onclick="orden('/escaleta/next')">Siguiente tema ▶</button>
-    </div>
     <details><summary>Ver toda la escaleta</summary><div class="esclist" id="esc_list"></div></details>
   </div>
+  <details id="mas"><summary>⚙️ Más opciones</summary>
+    <label class="hint">Gestos de tu Digimon</label>
+    <div class="gestos" id="gestos" style="margin-top:6px"></div>
+    <div class="fila" id="minombre">
+      <input id="nombre" placeholder="Tu nombre (sale bajo tu Digimon)" style="flex:1;background:#0f1f45;color:#fff;border:1px solid #2a4a8a;border-radius:8px;padding:10px;font-size:15px">
+      <button onclick="ponerNombre()">OK</button>
+    </div>
+    <div class="fila">
+      <button onclick="document.getElementById('bienvenida').classList.toggle('recogida')">🎙️ Mostrar/ocultar recuadro del micro</button>
+    </div>
+    <div class="fila">
+      <button id="progbtn" onclick="verPrograma()">Ocultar programa</button>
+    </div>
+  </details>
 </main>
 
 <script>
@@ -231,19 +264,6 @@ if (ROOM && ID) {
   const GES = [["senalar","👉","Señalar"],["pensar","🤔","Pensar"],["celebrar","🙌","Celebrar"],["especial","⭐","Especial"]];
   document.getElementById("gestos").innerHTML = GES.map(([k, e, l]) => `<button onclick="orden('/gesto',{who:ID,g:'${k}'})"><span>${e}</span>${l}</button>`).join("");
 }
-// Programa flotante: cuando su sitio sale de la pantalla, el vídeo se queda fijo en una esquina.
-// Se cambia solo el estilo (no se mueve el iframe), así el vídeo no se recarga.
-(() => {
-  const wrap = document.getElementById("progwrap"), prog = document.getElementById("prog");
-  if (!("IntersectionObserver" in window)) return;
-  new IntersectionObserver(([e]) => {
-    const flota = !e.isIntersecting && !document.body.classList.contains("sin-prog");
-    prog.classList.toggle("flota", flota);
-    if (!flota) prog.classList.remove("grande");
-  }, { threshold: 0.35 }).observe(wrap);
-  // Tocar el vídeo flotante lo agranda o lo encoge
-  prog.addEventListener("click", () => { if (prog.classList.contains("flota")) prog.classList.toggle("grande"); });
-})();
 // Nombre real del invitado bajo su Digimon (se recuerda y se reenvía al entrar)
 function ponerNombre() {
   const n = document.getElementById("nombre").value.trim();
@@ -303,10 +323,43 @@ function pintarEscaleta() {
        ${it.notas ? `<div class="s">📜 El guion está arriba, en el teleprompter.</div>` : ""}`
     : `<h3>Escaleta</h3><div class="t">El programa aún no ha empezado</div><div class="s">${items.length} temas preparados</div>`;
   pintarGuion(it, cur);
+  pintarAvisos();
   document.getElementById("esc_list").innerHTML = items.map((x, i) =>
     `<button class="${i === cur ? "cur" : ""}" onclick="orden('/escaleta/go',{index:${i}})">${i + 1}. ${escH(x.titulo || "(sin titular)")}${x.quien === ID ? " · tú" : ""}</button>`).join("");
 }
 
+
+
+// ---- Ayudas para el directo: pantalla encendida, avisos y «se te oye» ----
+let wakeLock = null;
+async function pantallaEncendida() {
+  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => wakeLock = null); } } catch {}
+}
+document.addEventListener("pointerdown", pantallaEncendida);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pantallaEncendida(); });
+let yaMeOyeron = false, proximoAvisado = "";
+function pintarAvisos() {
+  if (!escaleta) return;
+  const conectado = (escaleta.voz || []).includes(ID);
+  const v = document.getElementById("vozind");
+  v.className = "vozind " + (!micOn ? "mal" : conectado ? "ok" : "");
+  v.querySelector("span").innerHTML = !micOn ? "Silenciado" : conectado ? "Se te oye<br><small>en el directo</small>" : "Tu micro<br><small>no llega</small>";
+  if (conectado && !yaMeOyeron) { yaMeOyeron = true; document.getElementById("bienvenida").classList.add("recogida"); }
+  // Aviso de que el siguiente tema es tuyo
+  const items = escaleta.escaleta || [], cur = escaleta.current, sig = items[cur + 1];
+  const av = document.getElementById("avisoProximo");
+  const toca = sig && sig.quien === ID && (!items[cur] || items[cur].quien !== ID);
+  av.classList.toggle("on", !!toca);
+  if (toca) {
+    av.innerHTML = `⏭️ Prepárate: <b>el siguiente tema es tuyo</b> · ${escH(sig.titulo || "")}`;
+    const k = (cur + 1) + "|" + sig.titulo;
+    if (proximoAvisado !== k) { proximoAvisado = k; if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
+  }
+}
+setInterval(() => {
+  const sinSenal = ROOM && ID && Date.now() - (lastRx || 0) > 12000 && performance.now() > 15000;
+  document.getElementById("avisoConexion").classList.toggle("on", !!sinSenal);
+}, 2000);
 
 // ---- Micro y lo que se oye (API de VDO.Ninja dentro del recuadro del micro) ----
 let micOn = true, oido = 0;
@@ -319,6 +372,8 @@ function toggleMic() {
   b.innerHTML = micOn ? "🎤<small>MICRO</small>" : "🔇<small>MUDO</small>";
   b.classList.toggle("mute", !micOn);
   document.body.classList.toggle("silenciado", !micOn);
+  document.getElementById("avisoMute").classList.toggle("on", !micOn);
+  pintarAvisos();
   if (navigator.vibrate) navigator.vibrate(micOn ? 20 : [30, 40, 30]);
   document.getElementById("estado").textContent = micOn ? "Micro activado" : "Micro silenciado: no se te oye en el directo";
 }
