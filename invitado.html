@@ -55,8 +55,15 @@
   .prog .off { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#7f93c0; font-size:14px; text-align:center; padding:10px; }
   .progbar { display:flex; justify-content:flex-end; margin-top:-6px; }
   .progbar button { background:none; border:0; color:#9fb3dc; font-size:13px; padding:4px; }
-  body.sin-prog .prog { display:none; }
-  body.modo-rz .prog { width:60%; align-self:center; }
+  .progwrap { aspect-ratio:16/9; width:100%; }
+  body.sin-prog .progwrap { display:none; }
+  body.modo-rz .progwrap { width:60%; align-self:center; }
+  /* Al bajar con el scroll el programa se queda flotando arriba a la derecha (sin recargar el vídeo) */
+  .prog.flota { position:fixed; top:calc(8px + env(safe-area-inset-top)); right:8px; width:min(48vw, 360px); z-index:50;
+    box-shadow:0 6px 24px rgba(0,0,0,.6), inset 0 0 0 2px var(--c); transition:width .2s; }
+  .prog.flota.grande { width:calc(100vw - 16px); }
+  .prog.flota .off { font-size:11px; }
+  .prog.flota::after { content:""; position:absolute; inset:0; z-index:3; }   /* recoge el toque para agrandar */
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -81,7 +88,7 @@
 
 <main id="app" style="display:none">
   <div class="tag" id="name">GATOMON</div>
-  <div class="prog" id="prog"><div class="off">Esperando la señal del programa…</div><span class="lbl">PROGRAMA</span><iframe id="progv" allow="autoplay"></iframe></div>
+  <div class="progwrap" id="progwrap"><div class="prog" id="prog"><div class="off">Esperando la señal del programa…</div><span class="lbl">PROGRAMA</span><iframe id="progv" allow="autoplay"></iframe></div></div>
   <div class="progbar"><button id="progbtn" onclick="verPrograma()">Ocultar programa</button></div>
   <div class="mic"><iframe id="vdo" allow="microphone; autoplay"></iframe></div>
   <div class="rztab" id="rztab" style="display:none">
@@ -171,6 +178,19 @@ if (!ROOM || !ID) {
 }
 
 let escaleta = null, lastRx = 0, pintado = "", nombrePendiente = "";
+// Programa flotante: cuando su sitio sale de la pantalla, el vídeo se queda fijo en una esquina.
+// Se cambia solo el estilo (no se mueve el iframe), así el vídeo no se recarga.
+(() => {
+  const wrap = document.getElementById("progwrap"), prog = document.getElementById("prog");
+  if (!("IntersectionObserver" in window)) return;
+  new IntersectionObserver(([e]) => {
+    const flota = !e.isIntersecting && !document.body.classList.contains("sin-prog");
+    prog.classList.toggle("flota", flota);
+    if (!flota) prog.classList.remove("grande");
+  }, { threshold: 0.35 }).observe(wrap);
+  // Tocar el vídeo flotante lo agranda o lo encoge
+  prog.addEventListener("click", () => { if (prog.classList.contains("flota")) prog.classList.toggle("grande"); });
+})();
 // Nombre real del invitado bajo su Digimon (se recuerda y se reenvía al entrar)
 function ponerNombre() {
   const n = document.getElementById("nombre").value.trim();

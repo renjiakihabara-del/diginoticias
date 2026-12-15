@@ -111,6 +111,10 @@
       <button data-cam="wide" onclick="cam('wide')">🏟️ General</button>
       <button data-cam="crane" onclick="cam('crane')">🎥 Grúa</button>
     </div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm" onclick="cam('travelling')">↔️ Travelling por el plató</button>
+      <button class="sm" onclick="cmd('/luces',{modo:'alerta',seconds:8})">🚨 Luces de alerta</button>
+    </div>
     <div id="camwho"></div>
     <p class="muted">«Auto» deja que la realización siga a quien habla. Cualquier otro plano se queda fijo hasta que elijas otro o vuelvas a Auto.</p>
   </section>
@@ -145,6 +149,27 @@
       <button id="ui_on" onclick="cmd('/ui',{show:1})">👁️ Mostrar</button>
       <button id="ui_off" onclick="cmd('/ui',{show:0})">🚫 Ocultar</button>
     </div>
+    <h2>Sonido</h2>
+    <div class="grid3">
+      <button class="sm" onclick="cmd('/sonido',{fx:'barrido'})">💨 Barrido</button>
+      <button class="sm" onclick="cmd('/sonido',{fx:'campana'})">🔔 Campana</button>
+      <button class="sm" onclick="cmd('/sonido',{fx:'tic'})">⏱️ Tic</button>
+    </div>
+    <h2>Música</h2>
+    <div class="grid4">
+      <button class="sm" onclick="cmd('/musica',{pista:'sintonia'})">🎺 Sintonía</button>
+      <button class="sm" onclick="cmd('/musica',{pista:'fondo'})">🎵 Fondo</button>
+      <button class="sm" onclick="cmd('/musica',{pista:'cierre'})">🎬 Cierre</button>
+      <button class="sm" onclick="cmd('/musica',{pista:'stop'})">⏹ Parar</button>
+    </div>
+    <label>Volumen de la música</label>
+    <input type="range" min="0" max="100" value="55" onchange="cmd('/musica',{pista:'', vol:this.value/100})" style="padding:0">
+    <h2>Luces del plató</h2>
+    <div class="grid3">
+      <button class="sm" onclick="cmd('/luces',{modo:'normal'})">💡 Normal</button>
+      <button class="sm" onclick="cmd('/luces',{modo:'calma'})">🌙 Calma</button>
+      <button class="sm warn" onclick="cmd('/luces',{modo:'alerta',seconds:8})">🚨 Alerta</button>
+    </div>
     <h2>Voz sintética</h2>
     <button class="sm" onclick="cmd('/stop')">⏹ Parar lo que estén diciendo</button>
   </section>
@@ -168,7 +193,7 @@
     <div><label>Presenta</label><select id="f_quien"></select></div>
     <div><label>Plano</label><select id="f_plano">
       <option value="">Automático</option><option value="close">Primer plano</option><option value="side">Lateral</option>
-      <option value="two">Dos presentadores</option><option value="wide">General</option><option value="crane">Grúa</option><option value="auto">Sigue a quien habla</option>
+      <option value="two">Dos presentadores</option><option value="push">Acercamiento lento</option><option value="wide">General</option><option value="travelling">Travelling</option><option value="crane">Grúa</option><option value="auto">Sigue a quien habla</option>
     </select></div>
   </div>
   <label>Carta o imagen (código como BT14-001, o enlace https)</label>
@@ -196,7 +221,7 @@ const ROOM = Q.get("room") || "", PASS = Q.get("password") || "";
 const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
 const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
-const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", wide:"General", crane:"Grúa", auto:"Sigue voz" };
+const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", push:"Acercamiento", wide:"General", travelling:"Travelling", crane:"Grúa", auto:"Sigue voz" };
 const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
   ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
 let estado = null, lastRx = 0, editIdx = -1, pintado = "";
@@ -256,7 +281,8 @@ function pintar() {
     <div class="who"><i style="background:${COLORS[id] || "#19d3ff"}"></i>${esc(NAMES[id] || id)}</div>
     <div class="grid3">
       ${["close","side","two"].map(k => `<button class="sm ${estado.camera !== "auto" && estado.shot === k && estado.shot_who === id ? "on" : ""}" onclick="cam('${k}','${id}')">${{close:"Primer plano",side:"Lateral",two:"Dos"}[k]}</button>`).join("")}
-    </div>`).join("");
+    </div>
+    <button class="sm ${estado.camera !== "auto" && estado.shot === "push" && estado.shot_who === id ? "on" : ""}" style="width:100%;margin-top:6px" onclick="cam('push','${id}')">🔍 Acercamiento lento</button>`).join("");
   $("ui_on").classList.toggle("on", !!estado.ui); $("ui_off").classList.toggle("on", !estado.ui);
   if (document.activeElement !== $("r_head")) $("r_head").placeholder = estado.headline || "Titular";
   if (document.activeElement !== $("r_tick")) $("r_tick").placeholder = estado.ticker || "Texto de la barra";
