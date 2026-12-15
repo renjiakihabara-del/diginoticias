@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DIGI·NOTICIAS · Realización</title>
+<style>
+  :root { --c:#19d3ff; --navy:#0a1a3a; --bg:#050c20; --card:#0e1d44; --line:#24427f; --red:#e8122d; --yel:#ffcf33; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:#fff; font-family:system-ui,"Segoe UI",sans-serif; }
+  body { min-height:100vh; padding:12px 12px calc(84px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .logo { font-weight:800; letter-spacing:.5px; font-size:15px; color:#cfe2ff; }
+  .logo b { color:var(--c); }
+  .conn { margin-left:auto; font-size:12px; color:#9fb3dc; display:flex; align-items:center; gap:6px; }
+  .conn i { width:9px; height:9px; border-radius:50%; background:#666; display:inline-block; }
+  .conn.ok i { background:#2bd46a; } .conn.bad i { background:var(--red); }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1px; color:#8fa6d6; margin:16px 0 8px; }
+  .onair { background:linear-gradient(160deg,#16306b,#0c1c44); border:2px solid var(--c); border-radius:14px; padding:12px; }
+  .onair .k { font-size:11px; font-weight:800; color:var(--bg); background:var(--red); padding:2px 8px; border-radius:4px; display:inline-block; }
+  .onair .t { font-size:20px; font-weight:800; margin:8px 0 4px; }
+  .onair .s { font-size:13px; color:#b9c9ea; }
+  .onair .n { font-size:14px; color:#e5edff; margin-top:8px; white-space:pre-wrap; }
+  .nav { display:grid; grid-template-columns:1fr 1.6fr; gap:10px; margin-top:10px; }
+  button { font:inherit; color:#fff; border:0; border-radius:12px; padding:14px 10px; font-weight:800; font-size:16px;
+    background:#16306b; box-shadow:inset 0 0 0 2px var(--line); touch-action:manipulation; user-select:none; }
+  button:active { transform:scale(.97); }
+  button.pri { background:var(--c); color:var(--navy); box-shadow:none; }
+  button.warn { background:var(--red); box-shadow:none; }
+  button.sm { padding:8px 10px; font-size:14px; border-radius:9px; }
+  button.on { box-shadow:inset 0 0 0 3px var(--c), 0 0 14px rgba(25,211,255,.5); }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .item { display:flex; gap:10px; align-items:center; background:var(--card); border-radius:12px; padding:10px; box-shadow:inset 0 0 0 1px var(--line); }
+  .item.cur { box-shadow:inset 0 0 0 2px var(--c); background:#13306a; }
+  .item .num { width:28px; height:28px; border-radius:50%; background:#1c3a78; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex:none; }
+  .item.cur .num { background:var(--red); }
+  .item .txt { flex:1; min-width:0; }
+  .item .txt b { display:block; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .txt small { color:#9fb3dc; font-size:12px; }
+  .item .ed { flex:none; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .who { font-weight:800; font-size:14px; margin:12px 0 6px; display:flex; align-items:center; gap:8px; }
+  .who i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  input, textarea, select { width:100%; background:#0f1f45; color:#fff; border:1px solid var(--line); border-radius:9px; padding:11px; font:inherit; font-size:16px; }
+  textarea { min-height:90px; resize:vertical; }
+  label { font-size:12px; color:#9fb3dc; display:block; margin:10px 0 4px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { flex:1; }
+  .tabs { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(4,1fr); background:#071331;
+    border-top:1px solid var(--line); padding:6px 6px calc(6px + env(safe-area-inset-bottom)); gap:6px; z-index:5; }
+  .tabs button { background:transparent; box-shadow:none; font-size:12px; padding:6px 2px; color:#9fb3dc; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .tabs button span { font-size:22px; }
+  .tabs button.act { color:var(--c); }
+  section { display:none; } section.act { display:block; }
+  .emo button { padding:10px 4px; font-size:13px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .emo button span { font-size:28px; }
+  .modal { position:fixed; inset:0; background:rgba(2,6,18,.85); display:none; z-index:10; overflow:auto; padding:16px 14px 40px; }
+  .modal.act { display:block; }
+  .modal .box { background:#0b1838; border:1px solid var(--line); border-radius:14px; padding:14px; max-width:560px; margin:0 auto; }
+  .chk { display:flex; align-items:center; gap:10px; margin-top:12px; font-size:15px; }
+  .chk input { width:22px; height:22px; }
+  .muted { color:#7f93c0; font-size:12px; }
+  #toast { position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#123; border:1px solid var(--c);
+    color:#fff; padding:8px 14px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:20; }
+  #toast.show { opacity:1; }
+  .vdo { position:fixed; width:2px; height:2px; opacity:0; pointer-events:none; left:0; top:0; }
+  .setup { display:flex; flex-direction:column; gap:10px; max-width:480px; }
+  .setup button { background:var(--c); color:var(--navy); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>DIGI</b>·NOTICIAS · Realización</div>
+  <div class="conn" id="conn"><i></i><span>conectando…</span></div>
+</header>
+
+<div id="setup" class="setup" style="display:none">
+  <p class="muted">Este enlace no tiene sala. Rellénalo con la misma sala y contraseña del puente:</p>
+  <input id="s_room" placeholder="Sala">
+  <input id="s_pass" placeholder="Contraseña (si la hay)">
+  <button onclick="entrar()">Entrar</button>
+</div>
+
+<div id="app" style="display:none">
+  <!-- ESCALETA -->
+  <section id="t_esc" class="act">
+    <div class="onair" id="onair"></div>
+    <div class="nav">
+      <button onclick="cmd('/escaleta/prev')">◀ Anterior</button>
+      <button class="pri" onclick="cmd('/escaleta/next')">Siguiente ▶</button>
+    </div>
+    <h2>Escaleta</h2>
+    <div class="list" id="list"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="sm" onclick="editar(-1)">＋ Añadir tema</button>
+    </div>
+    <p class="muted">Toca un tema para ponerlo en antena. ✎ para editarlo. Los invitados también pueden saltar de tema desde su página.</p>
+  </section>
+
+  <!-- CÁMARAS -->
+  <section id="t_cam">
+    <h2>Plató</h2>
+    <div class="grid3">
+      <button data-cam="auto" onclick="cam('auto')">🎬 Auto</button>
+      <button data-cam="wide" onclick="cam('wide')">🏟️ General</button>
+      <button data-cam="crane" onclick="cam('crane')">🎥 Grúa</button>
+    </div>
+    <div id="camwho"></div>
+    <p class="muted">«Auto» deja que la realización siga a quien habla. Cualquier otro plano se queda fijo hasta que elijas otro o vuelvas a Auto.</p>
+  </section>
+
+  <!-- RÓTULOS -->
+  <section id="t_rot">
+    <h2>Titular</h2>
+    <div class="row"><input id="r_head" placeholder="Titular"><button class="sm" style="flex:none" onclick="cmd('/headline',{text:val('r_head')})">Poner</button></div>
+    <h2>Barra de «Últimas»</h2>
+    <div class="row"><input id="r_tick" placeholder="Texto de la barra"><button class="sm" style="flex:none" onclick="cmd('/ticker',{text:val('r_tick')})">Poner</button></div>
+    <h2>Última hora</h2>
+    <div class="row"><input id="r_brk" placeholder="¡Última hora!"><button class="sm warn" style="flex:none" onclick="cmd('/breaking',{text:val('r_brk'),seconds:6})">¡Lanzar!</button></div>
+    <h2>Rótulos en pantalla</h2>
+    <div class="grid2">
+      <button id="ui_on" onclick="cmd('/ui',{show:1})">👁️ Mostrar</button>
+      <button id="ui_off" onclick="cmd('/ui',{show:0})">🚫 Ocultar</button>
+    </div>
+    <h2>Voz sintética</h2>
+    <button class="sm" onclick="cmd('/stop')">⏹ Parar lo que estén diciendo</button>
+  </section>
+
+  <!-- EMOCIONES -->
+  <section id="t_emo"><div id="emos"></div></section>
+</div>
+
+<nav class="tabs" id="tabs" style="display:none">
+  <button class="act" data-t="t_esc"><span>📋</span>Escaleta</button>
+  <button data-t="t_cam"><span>🎥</span>Cámaras</button>
+  <button data-t="t_rot"><span>📰</span>Rótulos</button>
+  <button data-t="t_emo"><span>😮</span>Emociones</button>
+</nav>
+
+<div class="modal" id="modal"><div class="box">
+  <h2 id="m_title" style="margin-top:0">Editar tema</h2>
+  <label>Titular</label><input id="f_titulo" maxlength="140">
+  <label>Barra de «Últimas»</label><input id="f_ticker" maxlength="400">
+  <div class="row">
+    <div><label>Presenta</label><select id="f_quien"></select></div>
+    <div><label>Plano</label><select id="f_plano">
+      <option value="">Automático</option><option value="close">Primer plano</option><option value="side">Lateral</option>
+      <option value="two">Dos presentadores</option><option value="wide">General</option><option value="crane">Grúa</option><option value="auto">Sigue a quien habla</option>
+    </select></div>
+  </div>
+  <label>Notas / guion (lo ven los invitados)</label><textarea id="f_notas" maxlength="2000"></textarea>
+  <label class="chk"><input type="checkbox" id="f_uh"> Lanzar como «Última hora»</label>
+  <div class="grid3" style="margin-top:14px">
+    <button class="sm" onclick="mover(-1)">▲ Subir</button>
+    <button class="sm" onclick="mover(1)">▼ Bajar</button>
+    <button class="sm warn" onclick="borrar()">🗑 Borrar</button>
+  </div>
+  <div class="grid2" style="margin-top:10px">
+    <button onclick="cerrar()">Cancelar</button>
+    <button class="pri" onclick="guardar()">Guardar</button>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+<iframe id="vdo" class="vdo" allow="autoplay"></iframe>
+
+<script>
+const Q = new URLSearchParams(location.search);
+const ROOM = Q.get("room") || "", PASS = Q.get("password") || "";
+const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
+const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
+const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
+const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", wide:"General", crane:"Grúa", auto:"Sigue voz" };
+const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
+  ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
+let estado = null, lastRx = 0, editIdx = -1;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const val = id => $(id).value.trim();
+function sufijo(txt) { let h = 7; for (const c of txt) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); }
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("show"), 1400); }
+
+function entrar() {
+  const p = new URLSearchParams(); p.set("room", val("s_room")); if (val("s_pass")) p.set("password", val("s_pass"));
+  location.search = p.toString();
+}
+
+// Envía una orden al directo: viaja por VDO.Ninja hasta el puente del PC y de ahí a Godot
+function cmd(path, p = {}) {
+  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: "realizador", t: Date.now() } } }, "*");
+  if (navigator.vibrate) navigator.vibrate(25);
+  if (path !== "/estado") toast("Enviado ✓");
+}
+function cam(shot, who = "") { cmd("/camera", { shot, who }); }
+
+function lineup() { return (estado && estado.lineup && estado.lineup.length) ? estado.lineup : Object.keys(NAMES); }
+
+function pintar() {
+  if (!estado) return;
+  const items = estado.escaleta || [], cur = estado.current;
+  const it = items[cur];
+  $("onair").innerHTML = it
+    ? `<span class="k">EN ANTENA · ${cur + 1}/${items.length}</span><div class="t">${esc(it.titulo || "(sin titular)")}</div>
+       <div class="s">${it.quien ? esc(NAMES[it.quien] || it.quien) + " · " : ""}${esc(PLANOS[it.plano] || "Auto")}${it.ticker ? " · " + esc(it.ticker) : ""}</div>
+       ${it.notas ? `<div class="n">${esc(it.notas)}</div>` : ""}`
+    : `<span class="k" style="background:#3a4c78">EN ESPERA</span><div class="t">Aún no hay tema en antena</div><div class="s">Pulsa «Siguiente» para empezar con el tema 1.</div>`;
+  $("list").innerHTML = items.map((x, i) => `
+    <div class="item ${i === cur ? "cur" : ""}">
+      <div class="num">${i + 1}</div>
+      <div class="txt" onclick="cmd('/escaleta/go',{index:${i}})"><b>${esc(x.titulo || "(sin titular)")}</b>
+        <small>${x.quien ? esc(NAMES[x.quien] || x.quien) + " · " : ""}${esc(PLANOS[x.plano] || "Auto")}${x.ultima_hora ? " · 🔴 Última hora" : ""}</small></div>
+      <button class="sm ed" onclick="editar(${i})">✎</button>
+    </div>`).join("") || `<p class="muted">La escaleta está vacía.</p>`;
+  // Cámaras
+  document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("on",
+    (estado.camera === "auto" && b.dataset.cam === "auto") || (estado.camera !== "auto" && b.dataset.cam === estado.shot)));
+  $("camwho").innerHTML = lineup().map(id => `
+    <div class="who"><i style="background:${COLORS[id] || "#19d3ff"}"></i>${esc(NAMES[id] || id)}</div>
+    <div class="grid3">
+      ${["close","side","two"].map(k => `<button class="sm ${estado.camera !== "auto" && estado.shot === k && estado.shot_who === id ? "on" : ""}" onclick="cam('${k}','${id}')">${{close:"Primer plano",side:"Lateral",two:"Dos"}[k]}</button>`).join("")}
+    </div>`).join("");
+  $("ui_on").classList.toggle("on", !!estado.ui); $("ui_off").classList.toggle("on", !estado.ui);
+  if (document.activeElement !== $("r_head")) $("r_head").placeholder = estado.headline || "Titular";
+  if (document.activeElement !== $("r_tick")) $("r_tick").placeholder = estado.ticker || "Texto de la barra";
+  // Emociones
+  if (!$("emos").dataset.ok || $("emos").dataset.ok !== lineup().join()) {
+    $("emos").dataset.ok = lineup().join();
+    $("emos").innerHTML = lineup().map(id => `
+      <div class="who"><i style="background:${COLORS[id] || "#19d3ff"}"></i>${esc(NAMES[id] || id)}</div>
+      <div class="grid4 emo">${EMOTES.map(([k, e, l]) => `<button onclick="cmd('/emote',{who:'${id}',e:'${k}'})"><span>${e}</span>${l}</button>`).join("")}</div>`).join("");
+  }
+}
+
+// ---- Editor de temas ----
+function editar(i) {
+  if (!estado) return toast("Esperando al directo…");
+  editIdx = i;
+  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false };
+  $("m_title").textContent = i >= 0 ? `Editar tema ${i + 1}` : "Nuevo tema";
+  $("f_quien").innerHTML = `<option value="">Nadie en concreto</option>` + Object.keys(NAMES).map(id => `<option value="${id}">${NAMES[id]}</option>`).join("");
+  $("f_titulo").value = it.titulo; $("f_ticker").value = it.ticker; $("f_quien").value = it.quien;
+  $("f_plano").value = it.plano; $("f_notas").value = it.notas; $("f_uh").checked = !!it.ultima_hora;
+  $("modal").classList.add("act");
+}
+function cerrar() { $("modal").classList.remove("act"); }
+function enviarEscaleta(items) { cmd("/escaleta/set", { items }); }
+function guardar() {
+  const items = (estado.escaleta || []).map(x => ({ ...x }));
+  const it = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
+    notas: $("f_notas").value, ultima_hora: $("f_uh").checked };
+  if (editIdx >= 0) items[editIdx] = it; else items.push(it);
+  enviarEscaleta(items); cerrar();
+}
+function mover(d) {
+  if (editIdx < 0) return;
+  const items = estado.escaleta.map(x => ({ ...x })), j = editIdx + d;
+  if (j < 0 || j >= items.length) return;
+  [items[editIdx], items[j]] = [items[j], items[editIdx]];
+  enviarEscaleta(items); cerrar();
+}
+function borrar() {
+  if (editIdx < 0) return cerrar();
+  const items = estado.escaleta.map(x => ({ ...x }));
+  items.splice(editIdx, 1);
+  enviarEscaleta(items); cerrar();
+}
+
+// ---- Conexión ----
+function estadoConexion() {
+  const c = $("conn"), ok = Date.now() - lastRx < 10000;
+  c.className = "conn " + (ok ? "ok" : "bad");
+  c.querySelector("span").textContent = ok ? "en directo" : (lastRx ? "sin señal del puente" : "conectando…");
+}
+
+if (!ROOM) {
+  $("setup").style.display = "flex";
+} else {
+  $("app").style.display = "block"; $("tabs").style.display = "grid";
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("act", x === b));
+    document.querySelectorAll("section").forEach(s => s.classList.toggle("act", s.id === b.dataset.t));
+  });
+  const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
+  // Entra en la sala solo con canal de datos (sin micro ni cámara)
+  $("vdo").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent("realizador_" + sufijo(ROOM))}&label=realizador&datamode&autostart`;
+  window.addEventListener("message", e => {
+    if (e.source !== $("vdo").contentWindow || !e.data) return;
+    const d = e.data.dataReceived;
+    if (d && d.digiestado) { estado = d.digiestado; lastRx = Date.now(); pintar(); estadoConexion(); }
+  });
+  // Pide el estado hasta recibirlo
+  setInterval(() => { if (Date.now() - lastRx > 6000) cmd("/estado"); estadoConexion(); }, 3000);
+}
+</script>
+</body>
+</html>

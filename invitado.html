@@ -28,6 +28,20 @@
   button.e.sent { box-shadow:inset 0 0 0 3px var(--c), 0 0 18px var(--c); }
   button.e:disabled { opacity:.5; }
   #estado { font-size:12px; color:#7f93c0; text-align:center; min-height:16px; }
+  .esc { background:#0b1838; border:1px solid #24427f; border-radius:14px; padding:12px; }
+  .esc h3 { margin:0 0 8px; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:#8fa6d6; display:flex; align-items:center; gap:8px; }
+  .esc h3 .k { background:#e8122d; color:#fff; padding:1px 7px; border-radius:4px; font-size:11px; }
+  .esc .t { font-size:19px; font-weight:800; }
+  .esc .s { font-size:13px; color:#b9c9ea; margin-top:3px; }
+  .esc .n { font-size:15px; color:#e5edff; margin-top:8px; white-space:pre-wrap; }
+  .esc .tuyo { margin-top:8px; background:var(--c); color:var(--navy); font-weight:900; padding:6px 10px; border-radius:8px; display:inline-block; }
+  .escnav { display:grid; grid-template-columns:1fr 1.6fr; gap:8px; margin-top:10px; }
+  .escnav button, .esclist button { border:0; border-radius:10px; padding:12px; font-size:15px; font-weight:800; color:#fff; background:#16306b; box-shadow:inset 0 0 0 2px #2a4a8a; touch-action:manipulation; }
+  .escnav button.pri { background:var(--c); color:var(--navy); box-shadow:none; }
+  details { margin-top:10px; } summary { color:#9fb3dc; font-size:14px; padding:6px 0; }
+  .esclist { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+  .esclist button { text-align:left; font-weight:600; padding:10px; }
+  .esclist button.cur { box-shadow:inset 0 0 0 2px var(--c); background:#13306a; }
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -56,6 +70,14 @@
   <p class="hint">Tu micro va al directo por este recuadro (dale permiso si te lo pide). Pulsa un botón para que tu Digimon reaccione.</p>
   <div class="grid" id="grid"></div>
   <div id="estado"></div>
+  <div class="esc" id="esc" style="display:none">
+    <div id="esc_cur"></div>
+    <div class="escnav">
+      <button onclick="orden('/escaleta/prev')">◀ Anterior</button>
+      <button class="pri" onclick="orden('/escaleta/next')">Siguiente tema ▶</button>
+    </div>
+    <details><summary>Ver toda la escaleta</summary><div class="esclist" id="esc_list"></div></details>
+  </div>
 </main>
 
 <script>
@@ -105,6 +127,33 @@ if (!ROOM || !ID) {
     };
     grid.appendChild(b);
   }
+  // ---- Escaleta: la manda el puente del directo; cualquiera puede saltar de tema ----
+  window.addEventListener("message", e => {
+    if (e.source !== vdo.contentWindow || !e.data) return;
+    const d = e.data.dataReceived;
+    if (d && d.digiestado) { escaleta = d.digiestado; lastRx = Date.now(); pintarEscaleta(); }
+  });
+  setInterval(() => { if (Date.now() - lastRx > 6000) orden("/estado", {}, true); }, 3000);
+}
+
+let escaleta = null, lastRx = 0;
+const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
+const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function orden(path, p = {}, silencio = false) {
+  document.getElementById("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: ID, t: Date.now() } } }, "*");
+  if (!silencio && navigator.vibrate) navigator.vibrate(25);
+}
+function pintarEscaleta() {
+  const items = escaleta.escaleta || [], cur = escaleta.current, it = items[cur];
+  document.getElementById("esc").style.display = "block";
+  document.getElementById("esc_cur").innerHTML = it
+    ? `<h3><span class="k">EN ANTENA</span>Tema ${cur + 1} de ${items.length}</h3><div class="t">${escH(it.titulo || "(sin titular)")}</div>
+       ${it.quien ? `<div class="s">Presenta: ${escH(NAMES[it.quien] || it.quien)}</div>` : ""}
+       ${it.quien === ID ? `<div class="tuyo">¡Te toca!</div>` : ""}
+       ${it.notas ? `<div class="n">${escH(it.notas)}</div>` : ""}`
+    : `<h3>Escaleta</h3><div class="t">El programa aún no ha empezado</div><div class="s">${items.length} temas preparados</div>`;
+  document.getElementById("esc_list").innerHTML = items.map((x, i) =>
+    `<button class="${i === cur ? "cur" : ""}" onclick="orden('/escaleta/go',{index:${i}})">${i + 1}. ${escH(x.titulo || "(sin titular)")}${x.quien === ID ? " · tú" : ""}</button>`).join("");
 }
 </script>
 </body>
