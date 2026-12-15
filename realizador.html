@@ -150,14 +150,16 @@
   <section id="t_rot">
     <div id="emision">
     <h2>Emisión</h2>
+    <button class="pri" style="width:100%;margin-bottom:8px" onclick="if(confirmar('Empieza la apertura del programa.'))cmd('/apertura',{cuenta:5, subtitulo: val('r_apsub')})">🎬 APERTURA (cuenta 5 + presentación de los Digimon)</button>
+    <input id="r_apsub" style="margin-bottom:8px" placeholder="Subtítulo de la apertura (opcional, p. ej. Programa 12 · Especial BT-25)">
     <div class="grid3">
-      <button class="sm pri" onclick="cmd('/cabecera',{cuenta:5})">▶ Cabecera (cuenta 5)</button>
+      <button class="sm" onclick="cmd('/cabecera',{cuenta:5})">▶ Solo cabecera (cuenta 5)</button>
       <button class="sm" onclick="cmd('/cabecera',{cuenta:0})">▶ Cabecera sin cuenta</button>
       <button class="sm" onclick="cmd('/cortinilla',{texto:''})">💫 Cortinilla</button>
     </div>
     <div class="grid2" style="margin-top:8px">
       <button class="sm" id="b_pausa" onclick="cmd('/pausa',{on: estado && estado.pausa ? 0 : 1})">⏸ Volvemos enseguida</button>
-      <button class="sm warn" onclick="cmd('/cierre',{creditos: val('r_cred'), segundos: 14})">🎬 Cierre con créditos</button>
+      <button class="sm warn" onclick="if(confirmar('Empiezan los créditos finales.'))cmd('/cierre',{creditos: val('r_cred'), segundos: 32})">🎬 Créditos finales</button>
     </div>
     <div class="grid2" style="margin-top:8px">
       <button class="sm" id="b_limpia" onclick="cmd('/salida_limpia',{on: estado && estado.salida_limpia ? 0 : 1})">🎞️ Salida limpia (grabar)</button>
