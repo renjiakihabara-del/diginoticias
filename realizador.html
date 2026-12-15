@@ -101,6 +101,12 @@
       <button class="sm" onclick="editar(-1)">＋ Añadir tema</button>
     </div>
     <p class="muted">Toca un tema para ponerlo en antena. ✎ para editarlo. Los invitados también pueden saltar de tema desde su página.</p>
+    <div id="programas">
+    <h2>Programas guardados</h2>
+    <div class="row"><select id="p_sel"></select><button class="sm" style="flex:none" onclick="cargarPrograma()">Cargar</button><button class="sm" style="flex:none" onclick="if(val('p_sel')&&confirmar('¿Borrar «'+val('p_sel')+'»?'))cmd('/escaleta/borrar',{nombre:val('p_sel')})">🗑</button></div>
+    <div class="row" style="margin-top:8px"><input id="p_nom" placeholder="Nombre (p. ej. Programa 12 · BT20)"><button class="sm pri" style="flex:none" onclick="cmd('/escaleta/guardar',{nombre:val('p_nom')})">Guardar</button></div>
+    <p class="muted">Guarda la escaleta actual con un nombre para reutilizarla como plantilla o repetir un programa.</p>
+    </div>
   </section>
 
   <!-- CÁMARAS -->
@@ -131,6 +137,10 @@
     <div class="grid2" style="margin-top:8px">
       <button class="sm" id="b_pausa" onclick="cmd('/pausa',{on: estado && estado.pausa ? 0 : 1})">⏸ Volvemos enseguida</button>
       <button class="sm warn" onclick="cmd('/cierre',{creditos: val('r_cred'), segundos: 14})">🎬 Cierre con créditos</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm" id="b_limpia" onclick="cmd('/salida_limpia',{on: estado && estado.salida_limpia ? 0 : 1})">🎞️ Salida limpia (grabar)</button>
+      <button class="sm" onclick="cmd('/clip')">✂️ Guardar clip</button>
     </div>
     <input id="r_cred" style="margin-top:8px" placeholder="Créditos extra, separados por | (p. ej. Realización: Renji|Gracias a la comunidad)">
     </div>
@@ -206,7 +216,11 @@
   </section>
 
   <!-- EMOCIONES -->
-  <section id="t_emo"><div id="emos"></div></section>
+  <section id="t_emo">
+    <button class="sm" id="b_auto" style="width:100%;margin-top:6px" onclick="cmd('/auto_emociones',{on: estado && estado.auto_emo ? 0 : 1})">🤖 Emociones automáticas por la voz</button>
+    <p class="muted">Detecta risas, sorpresas y voz muy animada y hace reaccionar al Digimon solo.</p>
+    <div id="emos"></div>
+  </section>
 </div>
 
 <nav class="tabs" id="tabs" style="display:none">
@@ -231,6 +245,8 @@
   <label>Carta o imagen (código como BT14-001, o enlace https)</label>
   <div class="row"><input id="f_img" maxlength="300" placeholder="BT14-001" oninput="prevImg()"><img id="f_prev" style="flex:none;height:64px;display:none;border-radius:4px"></div>
   <label class="chk"><input type="checkbox" id="f_rev"> Revelar la carta a pantalla completa al entrar</label>
+  <label>Gesto de quien presenta al empezar</label>
+  <select id="f_gesto"><option value="">Ninguno</option><option value="especial">Especial (lupa, espada…)</option><option value="senalar">Señalar</option><option value="pensar">Pensar</option><option value="celebrar">Celebrar</option></select>
   <label>Notas / guion (lo ven los invitados)</label><textarea id="f_notas" maxlength="2000"></textarea>
   <label class="chk"><input type="checkbox" id="f_uh"> Lanzar como «Última hora»</label>
   <div class="grid3" style="margin-top:14px">
@@ -257,6 +273,7 @@ const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", pus
 const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
   ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
 let estado = null, lastRx = 0, editIdx = -1, pintado = "";
+const GESTOS = [["senalar","👉 Señalar"],["pensar","🤔 Pensar"],["celebrar","🙌 Celebrar"],["especial","⭐ Especial"]];
 const inicio = Date.now();
 const FROM = Q.get("from") || "realizador";
 // Modo invitado: solo escaleta y rótulos (sin cámaras ni emociones de otros)
@@ -315,6 +332,11 @@ function pintar() {
       ${["close","side","two"].map(k => `<button class="sm ${estado.camera !== "auto" && estado.shot === k && estado.shot_who === id ? "on" : ""}" onclick="cam('${k}','${id}')">${{close:"Primer plano",side:"Lateral",two:"Dos"}[k]}</button>`).join("")}
     </div>
     <button class="sm ${estado.camera !== "auto" && estado.shot === "push" && estado.shot_who === id ? "on" : ""}" style="width:100%;margin-top:6px" onclick="cam('push','${id}')">🔍 Acercamiento lento</button>`).join("");
+  const sel = $("p_sel"), lista = (estado.escaletas || []);
+  if (sel.dataset.v !== lista.join()) { sel.dataset.v = lista.join(); sel.innerHTML = lista.length ? lista.map(n => `<option>${esc(n)}</option>`).join("") : `<option value="">(ninguno guardado)</option>`; }
+  $("b_auto").classList.toggle("on", !!estado.auto_emo);
+  $("b_auto").textContent = estado.auto_emo ? "🤖 Emociones automáticas: ACTIVADAS" : "🤖 Emociones automáticas: desactivadas";
+  if ($("b_limpia")) $("b_limpia").classList.toggle("on", !!estado.salida_limpia);
   if ($("b_pausa")) {
     $("b_pausa").classList.toggle("on", !!estado.pausa);
     $("b_pausa").textContent = estado.pausa ? "▶ Quitar pausa" : "⏸ Volvemos enseguida";
@@ -342,7 +364,8 @@ function pintar() {
     $("emos").dataset.ok = lineup().join();
     $("emos").innerHTML = lineup().map(id => `
       <div class="who"><i style="background:${COLORS[id] || "#19d3ff"}"></i>${esc(NAMES[id] || id)}</div>
-      <div class="grid4 emo">${EMOTES.map(([k, e, l]) => `<button onclick="cmd('/emote',{who:'${id}',e:'${k}'})"><span>${e}</span>${l}</button>`).join("")}</div>`).join("");
+      <div class="grid4 emo">${EMOTES.map(([k, e, l]) => `<button onclick="cmd('/emote',{who:'${id}',e:'${k}'})"><span>${e}</span>${l}</button>`).join("")}</div>
+      <div class="grid4" style="margin-top:6px">${GESTOS.map(([k, l]) => `<button class="sm" onclick="cmd('/gesto',{who:'${id}',g:'${k}'})">${l}</button>`).join("")}</div>`).join("");
   }
 }
 
@@ -350,20 +373,23 @@ function pintar() {
 function editar(i) {
   if (!estado) return toast("Esperando al directo…");
   editIdx = i;
-  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false, imagen:"", revelar:false };
+  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false, imagen:"", revelar:false, gesto:"" };
   $("m_title").textContent = i >= 0 ? `Editar tema ${i + 1}` : "Nuevo tema";
   $("f_quien").innerHTML = `<option value="">Nadie en concreto</option>` + Object.keys(NAMES).map(id => `<option value="${id}">${NAMES[id]}</option>`).join("");
   $("f_titulo").value = it.titulo; $("f_ticker").value = it.ticker; $("f_quien").value = it.quien;
   $("f_plano").value = it.plano; $("f_notas").value = it.notas; $("f_uh").checked = !!it.ultima_hora;
-  $("f_img").value = it.imagen || ""; $("f_rev").checked = !!it.revelar; prevImg();
+  $("f_img").value = it.imagen || ""; $("f_rev").checked = !!it.revelar; $("f_gesto").value = it.gesto || ""; prevImg();
   $("modal").classList.add("act");
 }
 function prevImg() { const u = imgURL(val("f_img")); $("f_prev").style.display = u ? "block" : "none"; if (u) $("f_prev").src = u; }
+let _conf = 0;
+function confirmar(msg) { const now = Date.now(); if (now - _conf < 3000) { _conf = 0; return true; } _conf = now; toast(msg + " Toca otra vez"); return false; }
+function cargarPrograma() { if (!val("p_sel")) return; if (confirmar("Se sustituirá la escaleta actual.")) cmd("/escaleta/cargar", { nombre: val("p_sel") }); }
 function cerrar() { $("modal").classList.remove("act"); }
 // Cada cambio viaja suelto (cambiar, añadir, borrar, mover) para que varios puedan editar a la vez
 function guardar() {
   const item = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
-    notas: $("f_notas").value, ultima_hora: $("f_uh").checked, imagen: val("f_img"), revelar: $("f_rev").checked };
+    notas: $("f_notas").value, ultima_hora: $("f_uh").checked, imagen: val("f_img"), revelar: $("f_rev").checked, gesto: $("f_gesto").value };
   if (editIdx >= 0) cmd("/escaleta/item", { index: editIdx, item }); else cmd("/escaleta/add", { item });
   cerrar();
 }
@@ -393,7 +419,8 @@ if (!ROOM) {
   if (MODO_INV) {
     document.querySelectorAll('#tabs [data-t="t_cam"], #tabs [data-t="t_emo"]').forEach(b => b.remove());
     $("tabs").style.gridTemplateColumns = "1fr 1fr 1fr";
-    $("emision").remove();   // la emisión (cabecera, pausa, cierre) la lleva el realizador
+    $("emision").remove();
+    $("programas").style.display = "none";   // cargar un programa sustituye toda la escaleta: solo el realizador   // la emisión (cabecera, pausa, cierre) la lleva el realizador
   }
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("act", x === b));

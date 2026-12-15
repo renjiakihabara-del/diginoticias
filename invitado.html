@@ -64,6 +64,10 @@
   .prog.flota.grande { width:calc(100vw - 16px); }
   .prog.flota .off { font-size:11px; }
   .prog.flota::after { content:""; position:absolute; inset:0; z-index:3; }   /* recoge el toque para agrandar */
+  .gestos { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .gestos button { border:0; border-radius:12px; padding:10px 4px; font-size:13px; font-weight:800; color:#fff; background:#0e1d44; box-shadow:inset 0 0 0 2px #2a4a8a; touch-action:manipulation; }
+  .gestos button span { display:block; font-size:24px; }
+  body.modo-rz .gestos { display:none !important; }
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -98,6 +102,7 @@
   <iframe id="rz"></iframe>
   <p class="hint">Tu micro va al directo por este recuadro (dale permiso si te lo pide). Pulsa un botón para que tu Digimon reaccione.</p>
   <div class="grid" id="grid"></div>
+  <div class="gestos" id="gestos"></div>
   <div class="row" id="minombre" style="display:flex;gap:8px">
     <input id="nombre" placeholder="Tu nombre (sale bajo tu Digimon)" style="flex:1;background:#0f1f45;color:#fff;border:1px solid #2a4a8a;border-radius:8px;padding:10px;font-size:15px">
     <button onclick="ponerNombre()" style="border:0;border-radius:8px;padding:0 14px;font-weight:800;background:var(--c);color:var(--navy)">OK</button>
@@ -178,6 +183,11 @@ if (!ROOM || !ID) {
 }
 
 let escaleta = null, lastRx = 0, pintado = "", nombrePendiente = "";
+// Gestos con los brazos del propio Digimon
+if (ROOM && ID) {
+  const GES = [["senalar","👉","Señalar"],["pensar","🤔","Pensar"],["celebrar","🙌","Celebrar"],["especial","⭐","Especial"]];
+  document.getElementById("gestos").innerHTML = GES.map(([k, e, l]) => `<button onclick="orden('/gesto',{who:ID,g:'${k}'})"><span>${e}</span>${l}</button>`).join("");
+}
 // Programa flotante: cuando su sitio sale de la pantalla, el vídeo se queda fijo en una esquina.
 // Se cambia solo el estilo (no se mueve el iframe), así el vídeo no se recarga.
 (() => {
