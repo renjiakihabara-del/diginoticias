@@ -87,6 +87,15 @@
   .tp .aj { display:flex; gap:10px; align-items:center; font-size:12px; color:#9fb3dc; margin-top:8px; }
   .tp .aj input { flex:1; }
   body.modo-rz .tp { display:none !important; }
+  .cabecera { display:flex; align-items:center; gap:10px; }
+  .cabecera .tag { flex:none; }
+  .cabecera button { border:0; border-radius:12px; width:56px; height:52px; font-size:26px; background:#16306b; box-shadow:inset 0 0 0 2px #2a4a8a; color:#fff; touch-action:manipulation; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+  .cabecera button small { font-size:9px; font-weight:800; margin-top:2px; color:#cfe2ff; }
+  .cabecera button.mute { background:#e8122d; box-shadow:0 0 14px rgba(232,18,45,.7); }
+  .cabecera button.bajo { background:#5a3a8a; }
+  #avisoMute { display:none; background:#e8122d; color:#fff; font-weight:800; text-align:center; border-radius:10px; padding:6px; font-size:14px; }
+  body.silenciado #avisoMute { display:block; }
+  body.modo-rz .cabecera button { width:44px; height:40px; font-size:20px; }
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -110,7 +119,12 @@
 </div>
 
 <main id="app" style="display:none">
-  <div class="tag" id="name">GATOMON</div>
+  <div class="cabecera">
+    <div class="tag" id="name">GATOMON</div>
+    <button id="b_mic" onclick="toggleMic()" title="Silenciar mi micro">🎤<small>MICRO</small></button>
+    <button id="b_oido" onclick="cambiarOido()" title="Volumen de lo que oyes">🔊<small>OÍR</small></button>
+  </div>
+  <div id="avisoMute">🔇 Tu micro está silenciado · toca 🎤 para volver</div>
   <div class="progwrap" id="progwrap"><div class="prog" id="prog"><div class="off">Esperando la señal del programa…</div><span class="lbl">PROGRAMA</span><iframe id="progv" allow="autoplay"></iframe></div></div>
   <div class="progbar"><button id="progbtn" onclick="verPrograma()">Ocultar programa</button></div>
   <div class="tp" id="tp" style="display:none">
@@ -293,6 +307,32 @@ function pintarEscaleta() {
     `<button class="${i === cur ? "cur" : ""}" onclick="orden('/escaleta/go',{index:${i}})">${i + 1}. ${escH(x.titulo || "(sin titular)")}${x.quien === ID ? " · tú" : ""}</button>`).join("");
 }
 
+
+// ---- Micro y lo que se oye (API de VDO.Ninja dentro del recuadro del micro) ----
+let micOn = true, oido = 0;
+const OIDO = [["🔊", "OÍR", 1, false], ["🔉", "BAJO", 0.3, false], ["🔇", "NADA", 0, true]];
+function vdoApi(msg) { const f = document.getElementById("vdo"); try { f.contentWindow.postMessage(msg, "*"); } catch {} }
+function toggleMic() {
+  micOn = !micOn;
+  vdoApi({ mic: micOn });
+  const b = document.getElementById("b_mic");
+  b.innerHTML = micOn ? "🎤<small>MICRO</small>" : "🔇<small>MUDO</small>";
+  b.classList.toggle("mute", !micOn);
+  document.body.classList.toggle("silenciado", !micOn);
+  if (navigator.vibrate) navigator.vibrate(micOn ? 20 : [30, 40, 30]);
+  document.getElementById("estado").textContent = micOn ? "Micro activado" : "Micro silenciado: no se te oye en el directo";
+}
+function cambiarOido() {
+  oido = (oido + 1) % OIDO.length;
+  const [ic, txt, vol, mute] = OIDO[oido];
+  vdoApi({ mute });
+  if (!mute) vdoApi({ volume: vol });
+  const b = document.getElementById("b_oido");
+  b.innerHTML = `${ic}<small>${txt}</small>`;
+  b.classList.toggle("bajo", oido > 0);
+  document.getElementById("estado").textContent = ["Oyes a los demás a volumen normal", "Oyes a los demás bajito", "No oyes a los demás"][oido];
+}
+
 // ---- Teleprompter ----
 // El guion admite órdenes entre corchetes: [video enlace-de-youtube], [video enlace completa], [imagen BT14-001],
 // [carta BT14-001], [rotulo Texto | subtítulo], [camara close gatomon], [emocion risa], [sonido campana],
@@ -354,7 +394,7 @@ function tpLanzar(i, manual) {
 }
 function tpIr(y) {
   const txt = document.getElementById("tp_txt"), vent = document.getElementById("tp_vent");
-  const max = Math.max(0, txt.scrollHeight - vent.clientHeight * 0.3);
+  const max = Math.max(0, txt.scrollHeight - vent.clientHeight * 0.7 - 20);
   tpY = Math.min(max, Math.max(0, y));
   txt.style.transform = `translateY(${vent.clientHeight * 0.28 - tpY}px)`;
   if (y === 0) tpCmds.forEach(c => { if (!c.inicio) { c.hecho = false; const el = document.querySelector(`#tp_txt .cmd[data-i="${c.id}"]`); if (el) el.classList.remove("hecho"); } });
