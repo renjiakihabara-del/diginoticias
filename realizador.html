@@ -66,6 +66,9 @@
     color:#fff; padding:8px 14px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:20; }
   #toast.show { opacity:1; }
   .vdo { position:fixed; width:2px; height:2px; opacity:0; pointer-events:none; left:0; top:0; }
+  .vdo.ver { position:static; width:100%; height:180px; opacity:1; pointer-events:auto; border:2px solid var(--c); border-radius:12px; margin-top:12px; }
+  #ayuda { display:none; background:#2a1630; border:1px solid var(--red); border-radius:12px; padding:10px; margin-bottom:10px; font-size:14px; }
+  .embed header { display:none; }
   .setup { display:flex; flex-direction:column; gap:10px; max-width:480px; }
   .setup button { background:var(--c); color:var(--navy); }
 </style>
@@ -83,6 +86,7 @@
   <button onclick="entrar()">Entrar</button>
 </div>
 
+<div id="ayuda">No llega señal del directo. Comprueba que el <b>puente</b> está abierto con la misma sala (recárgalo si lo abriste antes de la actualización). Si abajo aparece un botón de VDO.Ninja, tócalo.</div>
 <div id="app" style="display:none">
   <!-- ESCALETA -->
   <section id="t_esc" class="act">
@@ -175,7 +179,13 @@ const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatch
 const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", wide:"General", crane:"Grúa", auto:"Sigue voz" };
 const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
   ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
-let estado = null, lastRx = 0, editIdx = -1;
+let estado = null, lastRx = 0, editIdx = -1, pintado = "";
+const inicio = Date.now();
+const FROM = Q.get("from") || "realizador";
+// Modo invitado: solo escaleta y rótulos (sin cámaras ni emociones de otros)
+const MODO_INV = Q.get("modo") === "invitado";
+// Dentro de la página del invitado se integra sin cabecera propia
+if (Q.get("embed") === "1") document.documentElement.classList.add("embed");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const val = id => $(id).value.trim();
@@ -189,7 +199,7 @@ function entrar() {
 
 // Envía una orden al directo: viaja por VDO.Ninja hasta el puente del PC y de ahí a Godot
 function cmd(path, p = {}) {
-  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: "realizador", t: Date.now() } } }, "*");
+  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: FROM, t: Date.now() } } }, "*");
   if (navigator.vibrate) navigator.vibrate(25);
   if (path !== "/estado") toast("Enviado ✓");
 }
@@ -245,26 +255,20 @@ function editar(i) {
   $("modal").classList.add("act");
 }
 function cerrar() { $("modal").classList.remove("act"); }
-function enviarEscaleta(items) { cmd("/escaleta/set", { items }); }
+// Cada cambio viaja suelto (cambiar, añadir, borrar, mover) para que varios puedan editar a la vez
 function guardar() {
-  const items = (estado.escaleta || []).map(x => ({ ...x }));
-  const it = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
+  const item = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
     notas: $("f_notas").value, ultima_hora: $("f_uh").checked };
-  if (editIdx >= 0) items[editIdx] = it; else items.push(it);
-  enviarEscaleta(items); cerrar();
+  if (editIdx >= 0) cmd("/escaleta/item", { index: editIdx, item }); else cmd("/escaleta/add", { item });
+  cerrar();
 }
 function mover(d) {
   if (editIdx < 0) return;
-  const items = estado.escaleta.map(x => ({ ...x })), j = editIdx + d;
-  if (j < 0 || j >= items.length) return;
-  [items[editIdx], items[j]] = [items[j], items[editIdx]];
-  enviarEscaleta(items); cerrar();
+  cmd("/escaleta/move", { index: editIdx, dir: d }); cerrar();
 }
 function borrar() {
   if (editIdx < 0) return cerrar();
-  const items = estado.escaleta.map(x => ({ ...x }));
-  items.splice(editIdx, 1);
-  enviarEscaleta(items); cerrar();
+  cmd("/escaleta/del", { index: editIdx }); cerrar();
 }
 
 // ---- Conexión ----
@@ -272,23 +276,34 @@ function estadoConexion() {
   const c = $("conn"), ok = Date.now() - lastRx < 10000;
   c.className = "conn " + (ok ? "ok" : "bad");
   c.querySelector("span").textContent = ok ? "en directo" : (lastRx ? "sin señal del puente" : "conectando…");
+  const lento = !ok && Date.now() - inicio > 12000;
+  $("ayuda").style.display = lento ? "block" : "none";
+  $("vdo").classList.toggle("ver", lento);
 }
 
 if (!ROOM) {
   $("setup").style.display = "flex";
 } else {
   $("app").style.display = "block"; $("tabs").style.display = "grid";
+  if (MODO_INV) {
+    document.querySelectorAll('#tabs [data-t="t_cam"], #tabs [data-t="t_emo"]').forEach(b => b.remove());
+    $("tabs").style.gridTemplateColumns = "1fr 1fr";
+  }
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("act", x === b));
     document.querySelectorAll("section").forEach(s => s.classList.toggle("act", s.id === b.dataset.t));
   });
   const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
   // Entra en la sala solo con canal de datos (sin micro ni cámara)
-  $("vdo").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent("realizador_" + sufijo(ROOM))}&label=realizador&datamode&autostart`;
+  $("vdo").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent("rz" + sufijo(ROOM) + Math.random().toString(36).slice(2, 7))}&label=realizador&datamode&autostart`;
   window.addEventListener("message", e => {
     if (e.source !== $("vdo").contentWindow || !e.data) return;
     const d = e.data.dataReceived;
-    if (d && d.digiestado) { estado = d.digiestado; lastRx = Date.now(); pintar(); estadoConexion(); }
+    if (d && d.digiestado) {
+      lastRx = Date.now(); estadoConexion();
+      const txt = JSON.stringify(d.digiestado);
+      if (txt !== pintado) { pintado = txt; estado = d.digiestado; pintar(); }   // solo redibuja si cambió algo
+    }
   });
   // Pide el estado hasta recibirlo
   setInterval(() => { if (Date.now() - lastRx > 6000) cmd("/estado"); estadoConexion(); }, 3000);

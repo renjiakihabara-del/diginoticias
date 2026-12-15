@@ -42,6 +42,11 @@
   .esclist { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
   .esclist button { text-align:left; font-weight:600; padding:10px; }
   .esclist button.cur { box-shadow:inset 0 0 0 2px var(--c); background:#13306a; }
+  .rztab { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .rztab button { border:0; border-radius:10px; padding:10px; font-size:15px; font-weight:800; color:#9fb3dc; background:#0e1d44; box-shadow:inset 0 0 0 1px #24427f; }
+  .rztab button.act { color:var(--navy); background:var(--c); box-shadow:none; }
+  body.modo-rz #grid, body.modo-rz #estado, body.modo-rz #esc, body.modo-rz .hint { display:none !important; }
+  #rz { width:100%; border:0; height:calc(100vh - 120px); border-radius:12px; display:none; }
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -67,6 +72,11 @@
 <main id="app" style="display:none">
   <div class="tag" id="name">GATOMON</div>
   <div class="mic"><iframe id="vdo" allow="microphone; autoplay"></iframe></div>
+  <div class="rztab" id="rztab" style="display:none">
+    <button class="act" onclick="vista(false)">🎙️ Presentar</button>
+    <button onclick="vista(true)" id="rzbtn">📋 Escaleta y rótulos</button>
+  </div>
+  <iframe id="rz"></iframe>
   <p class="hint">Tu micro va al directo por este recuadro (dale permiso si te lo pide). Pulsa un botón para que tu Digimon reaccione.</p>
   <div class="grid" id="grid"></div>
   <div id="estado"></div>
@@ -131,12 +141,33 @@ if (!ROOM || !ID) {
   window.addEventListener("message", e => {
     if (e.source !== vdo.contentWindow || !e.data) return;
     const d = e.data.dataReceived;
-    if (d && d.digiestado) { escaleta = d.digiestado; lastRx = Date.now(); pintarEscaleta(); }
+    if (d && d.digiestado) {
+      lastRx = Date.now();
+      const txt = JSON.stringify(d.digiestado);
+      if (txt !== pintado) { pintado = txt; escaleta = d.digiestado; pintarEscaleta(); }
+    }
   });
   setInterval(() => { if (Date.now() - lastRx > 6000) orden("/estado", {}, true); }, 3000);
 }
 
-let escaleta = null, lastRx = 0;
+let escaleta = null, lastRx = 0, pintado = "";
+// Todos los invitados pueden montar el programa (escaleta y rótulos) sin dejar de hablar.
+// Con &realizador=1 además manejan cámaras y emociones de todos.
+const DIRECTOR = Q.get("realizador") === "1";
+if (ROOM && ID) {
+  document.getElementById("rztab").style.display = "grid";
+  if (DIRECTOR) document.getElementById("rzbtn").textContent = "🎬 Realización";
+}
+function vista(rz) {
+  const f = document.getElementById("rz");
+  if (rz && !f.src) {   // se conecta la primera vez que se abre
+    const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
+    f.src = `realizador.html?room=${encodeURIComponent(ROOM)}${pw}&embed=1&from=${encodeURIComponent(ID)}${DIRECTOR ? "" : "&modo=invitado"}`;
+  }
+  document.querySelectorAll("#rztab button").forEach((b, i) => b.classList.toggle("act", (i === 1) === rz));
+  document.getElementById("rz").style.display = rz ? "block" : "none";
+  document.body.classList.toggle("modo-rz", rz);
+}
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
 const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 function orden(path, p = {}, silencio = false) {
