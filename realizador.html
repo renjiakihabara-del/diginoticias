@@ -123,6 +123,23 @@
     <div class="row"><input id="r_tick" placeholder="Texto de la barra"><button class="sm" style="flex:none" onclick="cmd('/ticker',{text:val('r_tick')})">Poner</button></div>
     <h2>Última hora</h2>
     <div class="row"><input id="r_brk" placeholder="¡Última hora!"><button class="sm warn" style="flex:none" onclick="cmd('/breaking',{text:val('r_brk'),seconds:6})">¡Lanzar!</button></div>
+    <h2>Carta / imagen</h2>
+    <div class="row"><input id="r_img" placeholder="BT14-001 o https://…"><button class="sm" style="flex:none" onclick="cmd('/pantalla',{img:val('r_img'),title:val('r_imgt')})">En pantalla</button></div>
+    <div class="row" style="margin-top:8px"><input id="r_imgt" placeholder="Texto bajo la carta (opcional)"></div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm pri" onclick="cmd('/carta',{img:val('r_img'),title:val('r_imgt'),seconds:7})">✨ Revelar carta</button>
+      <button class="sm" onclick="cmd('/pantalla',{img:''})">Quitar imagen</button>
+    </div>
+    <h2>Rótulo informativo</h2>
+    <input id="r_info" placeholder="Título (p. ej. Torneo regional Madrid)">
+    <div class="row" style="margin-top:8px"><input id="r_infos" placeholder="Subtítulo (opcional)"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'info',text:val('r_info'),sub:val('r_infos'),seconds:8})">Mostrar</button></div>
+    <h2>Cita destacada</h2>
+    <input id="r_cita" placeholder="Frase">
+    <div class="row" style="margin-top:8px"><input id="r_autor" placeholder="Quién lo dice"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'cita',text:val('r_cita'),autor:val('r_autor'),seconds:8})">Mostrar</button></div>
+    <h2>Fuente</h2>
+    <div class="row"><input id="r_fuente" placeholder="Bandai, Twitter oficial…"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'fuente',text:val('r_fuente')})">Poner</button><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'fuente',text:''})">Quitar</button></div>
+    <h2>Marcador</h2>
+    <div class="row"><input id="r_marc" placeholder="Ana  2 - 1  Luis"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'marcador',text:val('r_marc')})">Poner</button><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'marcador',text:''})">Quitar</button></div>
     <h2>Rótulos en pantalla</h2>
     <div class="grid2">
       <button id="ui_on" onclick="cmd('/ui',{show:1})">👁️ Mostrar</button>
@@ -154,6 +171,9 @@
       <option value="two">Dos presentadores</option><option value="wide">General</option><option value="crane">Grúa</option><option value="auto">Sigue a quien habla</option>
     </select></div>
   </div>
+  <label>Carta o imagen (código como BT14-001, o enlace https)</label>
+  <div class="row"><input id="f_img" maxlength="300" placeholder="BT14-001" oninput="prevImg()"><img id="f_prev" style="flex:none;height:64px;display:none;border-radius:4px"></div>
+  <label class="chk"><input type="checkbox" id="f_rev"> Revelar la carta a pantalla completa al entrar</label>
   <label>Notas / guion (lo ven los invitados)</label><textarea id="f_notas" maxlength="2000"></textarea>
   <label class="chk"><input type="checkbox" id="f_uh"> Lanzar como «Última hora»</label>
   <div class="grid3" style="margin-top:14px">
@@ -189,6 +209,12 @@ if (Q.get("embed") === "1") document.documentElement.classList.add("embed");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const val = id => $(id).value.trim();
+// Código de carta (BT14-001) o enlace https → dirección de la imagen para la vista previa
+function imgURL(v) {
+  v = String(v || "").trim();
+  if (/^[A-Za-z]{1,5}\d{0,2}-\d{2,3}(_P\d+)?$/.test(v)) return `https://world.digimoncard.com/images/cardlist/card/${v.toUpperCase()}.png`;
+  return /^https:\/\//.test(v) ? v : "";
+}
 function sufijo(txt) { let h = 7; for (const c of txt) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); }
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("show"), 1400); }
 
@@ -212,7 +238,7 @@ function pintar() {
   const items = estado.escaleta || [], cur = estado.current;
   const it = items[cur];
   $("onair").innerHTML = it
-    ? `<span class="k">EN ANTENA · ${cur + 1}/${items.length}</span><div class="t">${esc(it.titulo || "(sin titular)")}</div>
+    ? `${imgURL(it.imagen) ? `<img src="${esc(imgURL(it.imagen))}" style="float:right;height:96px;border-radius:6px;margin-left:10px">` : ""}<span class="k">EN ANTENA · ${cur + 1}/${items.length}</span><div class="t">${esc(it.titulo || "(sin titular)")}</div>
        <div class="s">${it.quien ? esc(NAMES[it.quien] || it.quien) + " · " : ""}${esc(PLANOS[it.plano] || "Auto")}${it.ticker ? " · " + esc(it.ticker) : ""}</div>
        ${it.notas ? `<div class="n">${esc(it.notas)}</div>` : ""}`
     : `<span class="k" style="background:#3a4c78">EN ESPERA</span><div class="t">Aún no hay tema en antena</div><div class="s">Pulsa «Siguiente» para empezar con el tema 1.</div>`;
@@ -220,7 +246,7 @@ function pintar() {
     <div class="item ${i === cur ? "cur" : ""}">
       <div class="num">${i + 1}</div>
       <div class="txt" onclick="cmd('/escaleta/go',{index:${i}})"><b>${esc(x.titulo || "(sin titular)")}</b>
-        <small>${x.quien ? esc(NAMES[x.quien] || x.quien) + " · " : ""}${esc(PLANOS[x.plano] || "Auto")}${x.ultima_hora ? " · 🔴 Última hora" : ""}</small></div>
+        <small>${x.quien ? esc(NAMES[x.quien] || x.quien) + " · " : ""}${esc(PLANOS[x.plano] || "Auto")}${x.imagen ? " · 🃏 " + esc(x.imagen.length > 14 ? "imagen" : x.imagen) + (x.revelar ? " (revelar)" : "") : ""}${x.ultima_hora ? " · 🔴 Última hora" : ""}</small></div>
       <button class="sm ed" onclick="editar(${i})">✎</button>
     </div>`).join("") || `<p class="muted">La escaleta está vacía.</p>`;
   // Cámaras
@@ -247,18 +273,20 @@ function pintar() {
 function editar(i) {
   if (!estado) return toast("Esperando al directo…");
   editIdx = i;
-  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false };
+  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false, imagen:"", revelar:false };
   $("m_title").textContent = i >= 0 ? `Editar tema ${i + 1}` : "Nuevo tema";
   $("f_quien").innerHTML = `<option value="">Nadie en concreto</option>` + Object.keys(NAMES).map(id => `<option value="${id}">${NAMES[id]}</option>`).join("");
   $("f_titulo").value = it.titulo; $("f_ticker").value = it.ticker; $("f_quien").value = it.quien;
   $("f_plano").value = it.plano; $("f_notas").value = it.notas; $("f_uh").checked = !!it.ultima_hora;
+  $("f_img").value = it.imagen || ""; $("f_rev").checked = !!it.revelar; prevImg();
   $("modal").classList.add("act");
 }
+function prevImg() { const u = imgURL(val("f_img")); $("f_prev").style.display = u ? "block" : "none"; if (u) $("f_prev").src = u; }
 function cerrar() { $("modal").classList.remove("act"); }
 // Cada cambio viaja suelto (cambiar, añadir, borrar, mover) para que varios puedan editar a la vez
 function guardar() {
   const item = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
-    notas: $("f_notas").value, ultima_hora: $("f_uh").checked };
+    notas: $("f_notas").value, ultima_hora: $("f_uh").checked, imagen: val("f_img"), revelar: $("f_rev").checked };
   if (editIdx >= 0) cmd("/escaleta/item", { index: editIdx, item }); else cmd("/escaleta/add", { item });
   cerrar();
 }
