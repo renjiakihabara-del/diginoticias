@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DIGI·NOTICIAS · Invitado</title>
+<style>
+  :root { --c:#19d3ff; --navy:#0a1a3a; --bg:#050c20; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:#fff; font-family:system-ui,"Segoe UI",sans-serif; }
+  body { min-height:100vh; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; }
+  header { display:flex; align-items:center; gap:12px; }
+  .logo { font-weight:800; letter-spacing:.5px; font-size:15px; color:#cfe2ff; }
+  .logo b { color:var(--c); }
+  .live { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:13px; color:#c9d6f2; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#e8122d; animation:blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity:.3 } }
+  .tag { align-self:flex-start; background:var(--c); color:var(--navy); font-weight:900; font-size:26px; padding:6px 16px; border-radius:6px; text-transform:uppercase; }
+  .mic { border:2px solid var(--c); border-radius:12px; overflow:hidden; background:#000; }
+  .mic iframe { width:100%; height:170px; border:0; display:block; }
+  .hint { font-size:13px; color:#9fb3dc; margin:0; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; flex:1; }
+  button.e { border:0; border-radius:16px; padding:14px 8px; min-height:92px; font-size:17px; font-weight:800; color:#fff;
+    background:linear-gradient(160deg,#16306b,#0c1c44); box-shadow:inset 0 0 0 2px #2a4a8a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    transition:transform .08s, box-shadow .2s; touch-action:manipulation; user-select:none; }
+  button.e span { font-size:38px; line-height:1; }
+  button.e:active { transform:scale(.95); }
+  button.e.sent { box-shadow:inset 0 0 0 3px var(--c), 0 0 18px var(--c); }
+  button.e:disabled { opacity:.5; }
+  #estado { font-size:12px; color:#7f93c0; text-align:center; min-height:16px; }
+  .setup { display:flex; flex-direction:column; gap:10px; }
+  .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
+  .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>DIGI</b>·NOTICIAS</div>
+  <div class="live"><div class="dot"></div>EN DIRECTO</div>
+</header>
+
+<div id="setup" class="setup" style="display:none">
+  <p class="hint">Este enlace no tiene sala o personaje. Rellénalo:</p>
+  <input id="s_room" placeholder="Sala">
+  <input id="s_pass" placeholder="Contraseña (si la hay)">
+  <select id="s_id">
+    <option value="gatomon">Gatomon</option><option value="dracomon">Dracomon</option>
+    <option value="duftmon">Duftmon</option><option value="gatchmon">Gatchmon</option>
+  </select>
+  <button onclick="go()">Entrar</button>
+</div>
+
+<main id="app" style="display:none">
+  <div class="tag" id="name">GATOMON</div>
+  <div class="mic"><iframe id="vdo" allow="microphone; autoplay"></iframe></div>
+  <p class="hint">Tu micro va al directo por este recuadro (dale permiso si te lo pide). Pulsa un botón para que tu Digimon reaccione.</p>
+  <div class="grid" id="grid"></div>
+  <div id="estado"></div>
+</main>
+
+<script>
+const Q = new URLSearchParams(location.search);
+const ROOM = Q.get("room") || "", PASS = Q.get("password") || "", ID = (Q.get("id") || "").toLowerCase();
+const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
+const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
+const EMOTES = [
+  ["sorpresa","😮","Sorpresa"], ["emocion","🤩","Emoción"], ["risa","😂","Risa"], ["enfado","😠","Enfado"],
+  ["pena","😢","Pena"], ["saludo","👋","Saludo"], ["asentir","👍","Sí"], ["negar","🙅","No"],
+];
+
+// Nombre de emisión único por sala: los nombres de VDO.Ninja son globales y «dracomon» a secas puede estar cogido
+function sufijo(txt) { let h = 7; for (const c of txt) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); }
+
+function go() {
+  const p = new URLSearchParams();
+  p.set("room", document.getElementById("s_room").value.trim());
+  const pw = document.getElementById("s_pass").value.trim(); if (pw) p.set("password", pw);
+  p.set("id", document.getElementById("s_id").value);
+  location.search = p.toString();
+}
+
+if (!ROOM || !ID) {
+  document.getElementById("setup").style.display = "flex";
+} else {
+  document.getElementById("app").style.display = "contents";
+  document.documentElement.style.setProperty("--c", COLORS[ID] || "#19d3ff");
+  document.getElementById("name").textContent = ID;
+  const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
+  const vdo = document.getElementById("vdo");
+  vdo.src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent(ID + "_" + sufijo(ROOM))}&label=${encodeURIComponent(ID)}&videodevice=0&autostart&nopreview&cleanish`;
+  const grid = document.getElementById("grid"), estado = document.getElementById("estado");
+  let lock = 0;
+  for (const [key, emoji, label] of EMOTES) {
+    const b = document.createElement("button");
+    b.className = "e"; b.innerHTML = `<span>${emoji}</span>${label}`;
+    b.onclick = () => {
+      const now = Date.now();
+      if (now < lock) return;
+      lock = now + 700;
+      // Viaja por la conexión de VDO.Ninja hasta el puente del directo
+      vdo.contentWindow.postMessage({ sendData: { digiemote: { who: ID, e: key, t: now } } }, "*");
+      b.classList.add("sent"); setTimeout(() => b.classList.remove("sent"), 600);
+      if (navigator.vibrate) navigator.vibrate(30);
+      estado.textContent = `Enviado: ${label}`;
+    };
+    grid.appendChild(b);
+  }
+}
+</script>
+</body>
+</html>
