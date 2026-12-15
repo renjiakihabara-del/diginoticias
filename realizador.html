@@ -48,7 +48,7 @@
   label { font-size:12px; color:#9fb3dc; display:block; margin:10px 0 4px; }
   .row { display:flex; gap:8px; align-items:center; }
   .row > * { flex:1; }
-  .tabs { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(4,1fr); background:#071331;
+  .tabs { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); background:#071331;
     border-top:1px solid var(--line); padding:6px 6px calc(6px + env(safe-area-inset-bottom)); gap:6px; z-index:5; }
   .tabs button { background:transparent; box-shadow:none; font-size:12px; padding:6px 2px; color:#9fb3dc; display:flex; flex-direction:column; align-items:center; gap:2px; }
   .tabs button span { font-size:22px; }
@@ -187,6 +187,24 @@
     <button class="sm" onclick="cmd('/stop')">⏹ Parar lo que estén diciendo</button>
   </section>
 
+  <!-- CHAT DE TWITCH -->
+  <section id="t_chat">
+    <h2>Preguntas del chat <span id="nq" class="muted"></span></h2>
+    <div class="list" id="pregs"></div>
+    <p class="muted">Llegan con <b>!pregunta texto</b> en el chat (SAMMI). Tócala para sacarla en pantalla.</p>
+    <button class="sm" style="width:100%" onclick="cmd('/pregunta/ocultar')">Quitar pregunta de pantalla</button>
+    <h2>Encuesta</h2>
+    <div id="enc_live"></div>
+    <input id="e_q" placeholder="Pregunta (p. ej. ¿Qué carta banearán?)">
+    <input id="e_o" style="margin-top:8px" placeholder="Opciones separadas por | (Rapidmon|Omnimon|BT14-001)">
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm pri" onclick="cmd('/encuesta',{pregunta:val('e_q'),opciones:val('e_o')})">📊 Lanzar</button>
+      <button class="sm" onclick="cmd('/encuesta/fin')">🏁 Resultado</button>
+      <button class="sm" onclick="cmd('/encuesta/ocultar')">Quitar</button>
+    </div>
+    <p class="muted">El chat vota con <b>!1</b>, <b>!2</b>, <b>!3</b>… (SAMMI), o SAMMI manda los totales de una encuesta de Twitch.</p>
+  </section>
+
   <!-- EMOCIONES -->
   <section id="t_emo"><div id="emos"></div></section>
 </div>
@@ -195,6 +213,7 @@
   <button class="act" data-t="t_esc"><span>📋</span>Escaleta</button>
   <button data-t="t_cam"><span>🎥</span>Cámaras</button>
   <button data-t="t_rot"><span>📰</span>Rótulos</button>
+  <button data-t="t_chat"><span>💬</span>Chat</button>
   <button data-t="t_emo"><span>😮</span>Emociones</button>
 </nav>
 
@@ -303,6 +322,21 @@ function pintar() {
   $("ui_on").classList.toggle("on", !!estado.ui); $("ui_off").classList.toggle("on", !estado.ui);
   if (document.activeElement !== $("r_head")) $("r_head").placeholder = estado.headline || "Titular";
   if (document.activeElement !== $("r_tick")) $("r_tick").placeholder = estado.ticker || "Texto de la barra";
+  // Chat: preguntas y encuesta
+  const qs = estado.preguntas || [];
+  $("nq").textContent = qs.length ? `(${qs.length})` : "";
+  $("pregs").innerHTML = qs.map(q => `
+    <div class="item"><div class="txt" onclick="cmd('/pregunta/mostrar',{id:${q.id}})"><b style="white-space:normal">${esc(q.texto)}</b><small>@${esc(q.usuario || "anónimo")} · toca para mostrar</small></div>
+    <button class="sm ed" onclick="cmd('/pregunta/borrar',{id:${q.id}})">🗑</button></div>`).join("") || `<p class="muted">No hay preguntas en cola.</p>`;
+  const en = estado.encuesta || {};
+  if (en.opciones) {
+    const tot = en.votos.reduce((a, b) => a + b, 0) || 0;
+    $("enc_live").innerHTML = `<div class="onair" style="margin-bottom:10px"><span class="k" style="background:#9146ff">${en.fin ? "RESULTADO" : "EN DIRECTO"}</span>
+      <div class="t" style="font-size:16px">${esc(en.pregunta)}</div>${en.opciones.map((o, i) => {
+        const pc = tot ? Math.round(en.votos[i] * 100 / tot) : 0;
+        return `<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div style="flex:1;background:#0f1f45;border-radius:6px;overflow:hidden"><div style="width:${pc}%;background:#9146ff;padding:6px 8px;white-space:nowrap">${i + 1}. ${esc(o)}</div></div><b style="width:64px;text-align:right">${en.votos[i]} · ${pc}%</b></div>`;
+      }).join("")}</div>`;
+  } else $("enc_live").innerHTML = "";
   // Emociones
   if (!$("emos").dataset.ok || $("emos").dataset.ok !== lineup().join()) {
     $("emos").dataset.ok = lineup().join();
@@ -358,7 +392,7 @@ if (!ROOM) {
   $("app").style.display = "block"; $("tabs").style.display = "grid";
   if (MODO_INV) {
     document.querySelectorAll('#tabs [data-t="t_cam"], #tabs [data-t="t_emo"]').forEach(b => b.remove());
-    $("tabs").style.gridTemplateColumns = "1fr 1fr";
+    $("tabs").style.gridTemplateColumns = "1fr 1fr 1fr";
     $("emision").remove();   // la emisión (cabecera, pausa, cierre) la lleva el realizador
   }
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
