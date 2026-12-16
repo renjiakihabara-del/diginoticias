@@ -188,6 +188,18 @@
       <button class="sm" id="b_pausa" onclick="cmd('/pausa',{on: estado && estado.pausa ? 0 : 1})">⏸ Volvemos enseguida</button>
       <button class="sm warn" onclick="if(confirmar('Empiezan los créditos finales.'))cmd('/cierre',{creditos: val('r_cred'), segundos: 32})">🎬 Créditos finales</button>
     </div>
+    <label>Grada del público</label>
+    <div class="grid2">
+      <button class="sm" onclick="cmd('/publico/celebrar')">🎉 ¡Que celebren!</button>
+      <button class="sm" onclick="if(confirmar('Se va todo el público de la grada.'))cmd('/publico/vaciar')">🧹 Vaciar grada</button>
+    </div>
+    <label>Luces del plató <span class="muted">(cambian solas con cada sección)</span></label>
+    <div class="grid3" style="grid-template-columns:repeat(4,1fr)">
+      <button class="sm" onclick="cmd('/luces',{seccion:''})">🔵 Noticias</button>
+      <button class="sm" onclick="cmd('/luces',{seccion:'partida'})">🟢 Partida</button>
+      <button class="sm" onclick="cmd('/luces',{seccion:'carta'})">🟡 Carta</button>
+      <button class="sm" onclick="cmd('/luces',{seccion:'ultima'})">🔴 Última hora</button>
+    </div>
     <div class="grid2" style="margin-top:8px">
       <button class="sm" id="b_limpia" onclick="cmd('/salida_limpia',{on: estado && estado.salida_limpia ? 0 : 1})">🎞️ Salida limpia (grabar)</button>
       <button class="sm" onclick="cmd('/clip')">✂️ Guardar clip</button>
