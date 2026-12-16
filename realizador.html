@@ -84,11 +84,33 @@
   .seg { display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:center; margin-top:6px; }
   .seg b { text-align:center; font-size:18px; }
   #tabs.seis { grid-template-columns:repeat(6,1fr); }
+  /* Ordenador: todas las pestañas a la vez, en columnas que se desplazan por separado */
+  #b_cols { display:none; background:none; box-shadow:inset 0 0 0 1px var(--line); font-size:13px; padding:5px 10px; border-radius:8px; }
+  @media (min-width:1100px) {
+    html:not(.embed) #b_cols { display:block; }
+    body.cols { padding:10px 14px; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+    body.cols #app { display:grid !important; grid-template-columns:1.25fr 1fr 1fr 1.1fr; grid-template-rows:minmax(0,1fr) minmax(0,1fr); gap:12px; flex:1; min-height:0; }
+    body.cols #tabs { display:none !important; }
+    body.cols section { display:block; overflow:auto; background:#081633; border:1px solid var(--line); border-radius:14px; padding:4px 12px 12px; scrollbar-width:thin; }
+    body.cols section::before { display:block; position:sticky; top:-4px; z-index:3; margin:0 -12px 4px; padding:8px 12px; background:#081633; border-bottom:1px solid var(--line);
+      font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--c); }
+    body.cols #t_esc { grid-column:1; grid-row:1 / 3; } body.cols #t_esc::before { content:"📋 Escaleta"; }
+    body.cols #t_cam { grid-column:2; grid-row:1; } body.cols #t_cam::before { content:"🎥 Cámaras"; }
+    body.cols #t_emo { grid-column:2; grid-row:2; } body.cols #t_emo::before { content:"😮 Emociones"; }
+    body.cols #t_rot { grid-column:3; grid-row:1 / 3; } body.cols #t_rot::before { content:"📰 Rótulos y emisión"; }
+    body.cols #t_par { grid-column:4; grid-row:1; } body.cols #t_par::before { content:"🃏 Partida y mazo"; }
+    body.cols #t_chat { grid-column:4; grid-row:2; } body.cols #t_chat::before { content:"💬 Chat"; }
+    body.cols.inv #app { grid-template-columns:1.3fr 1fr 1fr; }
+    body.cols.inv #t_cam, body.cols.inv #t_emo { display:none; }
+    body.cols.inv #t_rot { grid-column:2; } body.cols.inv #t_par, body.cols.inv #t_chat { grid-column:3; }
+    body.cols #toast { bottom:24px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><b>DIGI</b>·NOTICIAS · Realización</div>
+  <button id="b_cols" onclick="columnas(!document.body.classList.contains('cols'))">▦ Columnas</button>
   <div class="conn" id="conn"><i></i><span>conectando…</span></div>
 </header>
 
@@ -138,12 +160,17 @@
       <button data-cam="wide" onclick="cam('wide')">🏟️ General</button>
       <button data-cam="crane" onclick="cam('crane')">🎥 Grúa</button>
     </div>
+    <div class="grid3" style="margin-top:8px">
+      <button data-cam="tertulia" onclick="cam('tertulia')">💬 Tertulia</button>
+      <button data-cam="cenital" onclick="cam('cenital')">🛰️ Cenital</button>
+      <button data-cam="orbita" onclick="cam('orbita')">🌀 Órbita</button>
+    </div>
     <div class="grid2" style="margin-top:8px">
       <button class="sm" onclick="cam('travelling')">↔️ Travelling por el plató</button>
       <button class="sm" onclick="cmd('/luces',{modo:'alerta',seconds:8})">🚨 Luces de alerta</button>
     </div>
     <div id="camwho"></div>
-    <p class="muted">«Auto» deja que la realización siga a quien habla. Cualquier otro plano se queda fijo hasta que elijas otro o vuelvas a Auto.</p>
+    <p class="muted">«Auto» sigue a quien habla y corta a un plano de reacción cuando alguien se ríe o se sorprende. «Tertulia» hace lo mismo con planos por encima del hombro, para debates. Cualquier otro plano se queda fijo hasta que elijas otro o vuelvas a Auto.</p>
   </section>
 
   <!-- RÓTULOS -->
@@ -339,8 +366,15 @@
     <div><label>Plano</label><select id="f_plano">
       <option value="">Automático</option><option value="close">Primer plano</option><option value="side">Lateral</option>
       <option value="two">Dos presentadores</option><option value="push">Acercamiento lento</option><option value="wide">General</option><option value="travelling">Travelling</option><option value="crane">Grúa</option><option value="auto">Sigue a quien habla</option>
+      <option value="tertulia">Tertulia (hombros y reacciones)</option><option value="cenital">Cenital</option><option value="orbita">Órbita</option><option value="contrapicado">Contrapicado</option><option value="hombro">Por encima del hombro</option>
     </select></div>
   </div>
+  <label>Sección</label>
+  <select id="f_sec" onchange="verSec()"><option value="">📰 Noticias (normal)</option><option value="partida">🎮 Partida comentada</option><option value="carta">🃏 Carta de la semana</option></select>
+  <div id="f_secp" class="row" style="display:none;margin-top:6px">
+    <select id="f_partida"></select><select id="f_mazo"></select>
+  </div>
+  <p class="muted" id="f_sech"></p>
   <label>Carta o imagen (código como BT14-001, o enlace https)</label>
   <div class="row"><input id="f_img" maxlength="300" placeholder="BT14-001" oninput="prevImg()"><img id="f_prev" style="flex:none;height:64px;display:none;border-radius:4px"></div>
   <label class="chk"><input type="checkbox" id="f_rev"> Revelar la carta a pantalla completa al entrar</label>
@@ -358,6 +392,7 @@
     <button class="sm" type="button" onclick="insertarCmd('quitar')">✖ Quitar</button>
     <button class="sm" type="button" onclick="insertarCmd('apertura')">🎬 Apertura</button>
     <button class="sm" type="button" onclick="insertarCmd('creditos')">🏁 Créditos</button>
+    <button class="sm" type="button" onclick="insertarCmd('resaltar')">✨ Resaltar</button>
   </div>
   <textarea id="f_notas" maxlength="4000" style="min-height:160px" oninput="ayudaGuion()"></textarea>
   <p class="muted" id="f_guion">Las órdenes entre corchetes se lanzan solas: las que pones al principio, nada más entrar el tema; las del medio, cuando quien lee llega a ellas en el teleprompter. Un vídeo de YouTube se descarga en el PC en cuanto guardas el tema.</p>
@@ -382,7 +417,9 @@ const ROOM = Q.get("room") || "", PASS = Q.get("password") || "";
 const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
 const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
-const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", push:"Acercamiento", wide:"General", travelling:"Travelling", crane:"Grúa", auto:"Sigue voz" };
+const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", push:"Acercamiento", wide:"General", travelling:"Travelling", crane:"Grúa", auto:"Sigue voz",
+  cenital:"Cenital", orbita:"Órbita", contrapicado:"Contrapicado", hombro:"Hombro", tertulia:"Tertulia" };
+const SECCIONES = { "": "📰 Noticias", partida: "🎮 Partida comentada", carta: "🃏 Carta de la semana" };
 const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
   ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
 let estado = null, lastRx = 0, editIdx = -1, pintado = "";
@@ -433,7 +470,7 @@ function pintar() {
     <div class="item ${i === cur ? "cur" : ""}">
       <div class="num">${i + 1}</div>
       <div class="txt" onclick="cmd('/escaleta/go',{index:${i}})"><b>${esc(x.titulo || "(sin titular)")}</b>
-        <small>${x.quien ? esc(NAMES[x.quien] || x.quien) + " · " : ""}${esc(PLANOS[x.plano] || "Auto")}${x.imagen ? " · 🃏 " + esc(x.imagen.length > 14 ? "imagen" : x.imagen) + (x.revelar ? " (revelar)" : "") : ""}${x.ultima_hora ? " · 🔴 Última hora" : ""}${/\[video\s/i.test(x.notas || "") ? " · 🎬 vídeo" : ""}</small></div>
+        <small>${x.seccion ? `<b style="display:inline;color:${x.seccion === "carta" ? "#ffc928" : "#3dff8a"}">${SECCIONES[x.seccion]}</b> · ` : ""}${x.quien ? esc(NAMES[x.quien] || x.quien) + " · " : ""}${esc(PLANOS[x.plano] || "Auto")}${x.imagen ? " · 🃏 " + esc(x.imagen.length > 14 ? "imagen" : x.imagen) + (x.revelar ? " (revelar)" : "") : ""}${x.ultima_hora ? " · 🔴 Última hora" : ""}${/\[video\s/i.test(x.notas || "") ? " · 🎬 vídeo" : ""}</small></div>
       <button class="sm ed" onclick="editar(${i})">✎</button>
     </div>`).join("") || `<p class="muted">La escaleta está vacía.</p>`;
   // Cámaras
@@ -442,7 +479,7 @@ function pintar() {
   $("camwho").innerHTML = lineup().map(id => `
     <div class="who"><i style="background:${COLORS[id] || "#19d3ff"}"></i>${esc(NAMES[id] || id)}</div>
     <div class="grid3">
-      ${["close","side","two"].map(k => `<button class="sm ${estado.camera !== "auto" && estado.shot === k && estado.shot_who === id ? "on" : ""}" onclick="cam('${k}','${id}')">${{close:"Primer plano",side:"Lateral",two:"Dos"}[k]}</button>`).join("")}
+      ${["close","side","two","hombro","contrapicado"].map(k => `<button class="sm ${estado.camera !== "auto" && estado.shot === k && estado.shot_who === id ? "on" : ""}" onclick="cam('${k}','${id}')">${{close:"Primer plano",side:"Lateral",two:"Dos",hombro:"Hombro",contrapicado:"Contrapicado"}[k]}</button>`).join("")}
     </div>
     <button class="sm ${estado.camera !== "auto" && estado.shot === "push" && estado.shot_who === id ? "on" : ""}" style="width:100%;margin-top:6px" onclick="cam('push','${id}')">🔍 Acercamiento lento</button>`).join("");
   const sel = $("p_sel"), lista = (estado.escaletas || []);
@@ -487,13 +524,24 @@ function pintar() {
 function editar(i) {
   if (!estado) return toast("Esperando al directo…");
   editIdx = i;
-  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false, imagen:"", revelar:false, gesto:"" };
+  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false, imagen:"", revelar:false, gesto:"", seccion:"", partida:"", mazo:"" };
   $("m_title").textContent = i >= 0 ? `Editar tema ${i + 1}` : "Nuevo tema";
   $("f_quien").innerHTML = `<option value="">Nadie en concreto</option>` + Object.keys(NAMES).map(id => `<option value="${id}">${NAMES[id]}</option>`).join("");
   $("f_titulo").value = it.titulo; $("f_ticker").value = it.ticker; $("f_quien").value = it.quien;
   $("f_plano").value = it.plano; $("f_notas").value = it.notas; $("f_uh").checked = !!it.ultima_hora;
   $("f_img").value = it.imagen || ""; $("f_rev").checked = !!it.revelar; $("f_gesto").value = it.gesto || ""; prevImg(); ayudaGuion();
+  const pa = (estado.partida && estado.partida.partidas) || [], mz = (estado.mazo && estado.mazo.mazos) || [];
+  $("f_partida").innerHTML = `<option value="">(partida en pantalla)</option>` + pa.map(n => `<option>${esc(n)}</option>`).join("");
+  $("f_mazo").innerHTML = `<option value="">(sin mazo)</option>` + mz.map(n => `<option>${esc(n)}</option>`).join("");
+  $("f_sec").value = it.seccion || ""; $("f_partida").value = it.partida || ""; $("f_mazo").value = it.mazo || ""; verSec();
   $("modal").classList.add("act");
+}
+function verSec() {
+  const s = $("f_sec").value;
+  $("f_secp").style.display = s === "partida" ? "flex" : "none";
+  $("f_sech").textContent = s === "partida" ? "Al entrar: transición de sección y la partida a pantalla completa con marcador. Elige partida y mazo (opcional)."
+    : s === "carta" ? "Al entrar: transición y la ficha grande de la carta del campo «Carta o imagen» (p. ej. BT14-001) con sus datos. En el guion puedes poner [resaltar efecto], [resaltar heredado] o [resaltar datos]."
+    : "Los temas seguidos de la misma sección comparten estilo; al cambiar de sección sale una transición propia.";
 }
 function prevImg() { const u = imgURL(val("f_img")); $("f_prev").style.display = u ? "block" : "none"; if (u) $("f_prev").src = u; }
 let _conf = 0;
@@ -503,7 +551,8 @@ function cerrar() { $("modal").classList.remove("act"); }
 // Cada cambio viaja suelto (cambiar, añadir, borrar, mover) para que varios puedan editar a la vez
 function guardar() {
   const item = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
-    notas: $("f_notas").value, ultima_hora: $("f_uh").checked, imagen: val("f_img"), revelar: $("f_rev").checked, gesto: $("f_gesto").value };
+    notas: $("f_notas").value, ultima_hora: $("f_uh").checked, imagen: val("f_img"), revelar: $("f_rev").checked, gesto: $("f_gesto").value,
+    seccion: $("f_sec").value, partida: $("f_partida").value, mazo: $("f_mazo").value };
   if (editIdx >= 0) cmd("/escaleta/item", { index: editIdx, item }); else cmd("/escaleta/add", { item });
   cerrar();
 }
@@ -613,7 +662,7 @@ document.querySelectorAll("#pa_pip button").forEach(b => b.addEventListener("cli
 function insertarCmd(c) {
   const ej = { video: "[video https://www.youtube.com/watch?v=…]", imagen: "[imagen BT14-001]", carta: "[carta BT14-001]", rotulo: "[rotulo Título | subtítulo]",
     camara: "[camara close]", emocion: "[emocion sorpresa]", sonido: "[sonido campana]", quitar: "[quitar]",
-    apertura: "[apertura 5 Programa 12]", creditos: "[creditos Realización: Renji]" }[c];
+    apertura: "[apertura 5 Programa 12]", creditos: "[creditos Realización: Renji]", resaltar: "[resaltar efecto]" }[c];
   const t = $("f_notas"), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
   const antes = t.value.slice(0, a), sep = antes && !/\s$/.test(antes) ? " " : "";
   t.value = antes + sep + ej + " " + t.value.slice(b);
@@ -635,8 +684,10 @@ function ayudaGuion() {
 // ---- Programas en Markdown: pegar para importar y exportar ----
 const PLANOS_MD = { "primer plano": "close", "primerplano": "close", close: "close", lateral: "side", side: "side", dos: "two", "dos presentadores": "two", two: "two",
   acercamiento: "push", "acercamiento lento": "push", push: "push", general: "wide", wide: "wide", travelling: "travelling", grua: "crane", "grúa": "crane", crane: "crane",
+  cenital: "cenital", orbita: "orbita", "órbita": "orbita", contrapicado: "contrapicado", hombro: "hombro", "por encima del hombro": "hombro", tertulia: "tertulia",
   auto: "auto", automatico: "", "automático": "", "sigue voz": "auto", "sigue a quien habla": "auto" };
-const PLANOS_ES = { close: "primer plano", side: "lateral", two: "dos", push: "acercamiento", wide: "general", travelling: "travelling", crane: "grúa", auto: "sigue a quien habla" };
+const PLANOS_ES = { close: "primer plano", side: "lateral", two: "dos", push: "acercamiento", wide: "general", travelling: "travelling", crane: "grúa", auto: "sigue a quien habla",
+  cenital: "cenital", orbita: "órbita", contrapicado: "contrapicado", hombro: "hombro", tertulia: "tertulia" };
 const GESTOS_MD = { senalar: "senalar", "señalar": "senalar", pensar: "pensar", celebrar: "celebrar", especial: "especial" };
 const SI = v => /^(s[ií]|yes|true|1|x)$/i.test(String(v).trim());
 let importado = null;
@@ -653,7 +704,7 @@ function analizarMD(txt) {
     if ((m = linea.match(/^#\s+(?:Programa\s*:\s*)?(.+)$/i)) && !linea.startsWith("##")) { if (!titulo) titulo = m[1].trim(); continue; }
     if ((m = linea.match(/^##\s+(?:Tema\s*\d*\s*[:.\-–]\s*)?(.+)$/i))) {
       cerrar();
-      it = { titulo: m[1].trim().slice(0, 140), ticker: "", quien: "", plano: "", notas: "", ultima_hora: false, imagen: "", revelar: false, gesto: "" };
+      it = { titulo: m[1].trim().slice(0, 140), ticker: "", quien: "", plano: "", notas: "", ultima_hora: false, imagen: "", revelar: false, gesto: "", seccion: "", partida: "", mazo: "" };
       enCampos = true; continue;
     }
     if (!it) continue;
@@ -664,6 +715,9 @@ function analizarMD(txt) {
       else if (["barra", "ticker", "ultimas"].includes(k)) it.ticker = v.slice(0, 400);
       else if (["imagen", "carta"].includes(k)) it.imagen = v.slice(0, 300);
       else if (k === "revelar") it.revelar = SI(v);
+      else if (k === "seccion") { const sv = v.toLowerCase(); it.seccion = /partida/.test(sv) ? "partida" : /carta/.test(sv) ? "carta" : ""; }
+      else if (k === "partida") it.partida = v.slice(0, 40);
+      else if (k === "mazo") it.mazo = v.slice(0, 40);
       else if (k === "gesto") it.gesto = GESTOS_MD[v.toLowerCase()] || "";
       else if (["ultima hora", "ultima_hora", "urgente"].includes(k)) it.ultima_hora = SI(v);
       else { enCampos = false; it.notas += linea + "\n"; }
@@ -708,6 +762,9 @@ function exportarMD() {
     if (x.ticker) md += `- barra: ${x.ticker}\n`;
     if (x.imagen) md += `- imagen: ${x.imagen}\n`;
     if (x.revelar) md += `- revelar: sí\n`;
+    if (x.seccion) md += `- sección: ${x.seccion === "carta" ? "Carta de la semana" : "Partida comentada"}\n`;
+    if (x.partida) md += `- partida: ${x.partida}\n`;
+    if (x.mazo) md += `- mazo: ${x.mazo}\n`;
     if (x.gesto) md += `- gesto: ${x.gesto}\n`;
     if (x.ultima_hora) md += `- última hora: sí\n`;
     if (x.notas) md += `\n${x.notas.trim()}\n`;
@@ -728,6 +785,15 @@ function estadoConexion() {
   $("vdo").classList.toggle("ver", lento);
 }
 
+// En el ordenador, columnas por defecto (se puede volver a pestañas; se recuerda en este navegador)
+function columnas(on) {
+  document.body.classList.toggle("cols", on);
+  $("b_cols").textContent = on ? "▤ Pestañas" : "▦ Columnas";
+  try { localStorage.setItem("dn_cols", on ? "1" : "0"); } catch {}
+}
+{ let pref = null; try { pref = localStorage.getItem("dn_cols"); } catch {}
+  if (Q.get("embed") !== "1") columnas(pref !== "0"); }
+
 if (!ROOM) {
   $("setup").style.display = "flex";
 } else {
@@ -736,7 +802,7 @@ if (!ROOM) {
     document.querySelectorAll('#tabs [data-t="t_cam"], #tabs [data-t="t_emo"]').forEach(b => b.remove());
     $("tabs").style.gridTemplateColumns = "1fr 1fr 1fr 1fr";
     $("emision").remove();
-    $("programas").style.display = "none";   // cargar un programa sustituye toda la escaleta: solo el realizador   // la emisión (cabecera, pausa, cierre) la lleva el realizador
+    $("programas").style.display = "none"; document.body.classList.add("inv");   // cargar un programa sustituye toda la escaleta: solo el realizador   // la emisión (cabecera, pausa, cierre) la lleva el realizador
   }
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("act", x === b));

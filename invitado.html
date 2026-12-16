@@ -115,6 +115,28 @@
   #mas summary { font-size:15px; font-weight:800; color:#cfe2ff; }
   #mas .fila { display:flex; gap:8px; margin:8px 0; }
   #mas .fila button, #mas > button { border:0; border-radius:8px; padding:10px 12px; font-weight:800; background:#16306b; color:#fff; box-shadow:inset 0 0 0 1px #2a4a8a; }
+  /* Panel de la sección en antena (Partida comentada, Carta de la semana) */
+  .secp { display:none; border-radius:14px; padding:10px; background:#0b1838; border:2px solid var(--sc, #3dff8a); }
+  .secp.on { display:block; }
+  .secp h3 { margin:0 0 8px; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--sc, #3dff8a); }
+  .secp .b { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .secp button { border:0; border-radius:10px; padding:11px 4px; font-size:14px; font-weight:800; color:#fff; background:#16306b; box-shadow:inset 0 0 0 2px #2a4a8a; touch-action:manipulation; }
+  .secp button.on { box-shadow:inset 0 0 0 3px var(--sc), 0 0 12px var(--sc); }
+  .secp button.w { grid-column:1/-1; background:#e8122d; box-shadow:none; }
+  body.modo-rz .secp { display:none !important; }
+  /* Móvil en horizontal y ordenador: programa a la izquierda, guion y botones a la derecha */
+  .col { display:none; }
+  body.horiz .col { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  body.horiz { flex-direction:row; align-items:flex-start; gap:14px; padding-top:calc(8px + env(safe-area-inset-top)); }
+  body.horiz > header { display:none; }
+  body.horiz #colI { flex:1.15; position:sticky; top:8px; max-height:calc(100dvh - 16px); overflow:auto; scrollbar-width:none; }
+  body.horiz main#app { display:flex !important; flex-direction:column; gap:10px; flex:1; min-width:0; }
+  body.horiz .progwrap { position:static; padding:0; margin:0; }
+  body.horiz .progwrap .prog { max-width:none; }
+  body.horiz .tp .vent { height:max(140px, calc(100dvh - 210px)); }
+  body.horiz .tp .txt { padding-bottom:max(100px, calc((100dvh - 210px) * .7)); }
+  body.horiz #rz { height:calc(100dvh - 80px); }
+  @media (max-height:500px) { body.horiz .cabecera button { width:46px; height:42px; font-size:20px; } body.horiz .tag { font-size:18px; padding:3px 10px; } }
   .setup { display:flex; flex-direction:column; gap:10px; }
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
@@ -137,8 +159,9 @@
   <button onclick="go()">Entrar</button>
 </div>
 
+<div class="col" id="colI"></div>
 <main id="app" style="display:none">
-  <div class="cabecera">
+  <div class="cabecera" id="cabeceraW">
     <div class="tag" id="name">GATOMON</div>
     <button id="b_mic" onclick="toggleMic()" title="Silenciar mi micro">🎤<small>MICRO</small></button>
     <button id="b_oido" onclick="cambiarOido()" title="Volumen de lo que oyes">🔊<small>OÍR</small></button>
@@ -168,6 +191,7 @@
     </div>
     <div class="aj">🐢<input type="range" id="tp_vel" min="20" max="160" value="60">🐇 &nbsp; A<input type="range" id="tp_tam" min="18" max="40" value="26" style="max-width:90px">A</div>
   </div>
+  <div class="secp" id="secp"></div>
   <div class="grid" id="grid"></div>
   <div class="navtema" id="navtema">
     <button onclick="orden('/escaleta/prev')">◀ Anterior</button>
@@ -256,6 +280,7 @@ if (!ROOM || !ID) {
     }
   });
   setInterval(() => { if (Date.now() - lastRx > 6000) orden("/estado", {}, true); }, 3000);
+  setTimeout(colocar, 0);   // cuando ya está todo el script cargado
 }
 
 let escaleta = null, lastRx = 0, pintado = "", nombrePendiente = "";
@@ -324,11 +349,54 @@ function pintarEscaleta() {
     : `<h3>Escaleta</h3><div class="t">El programa aún no ha empezado</div><div class="s">${items.length} temas preparados</div>`;
   pintarGuion(it, cur);
   pintarAvisos();
+  pintarSeccion();
   document.getElementById("esc_list").innerHTML = items.map((x, i) =>
     `<button class="${i === cur ? "cur" : ""}" onclick="orden('/escaleta/go',{index:${i}})">${i + 1}. ${escH(x.titulo || "(sin titular)")}${x.quien === ID ? " · tú" : ""}</button>`).join("");
 }
 
 
+
+// ---- Sección en antena: botones propios de la Partida comentada y la Carta de la semana ----
+const SECC = { partida: ["🎮 Partida comentada", "#3dff8a"], carta: ["🃏 Carta de la semana", "#ffc928"] };
+function pintarSeccion() {
+  const sp = document.getElementById("secp"), sec = escaleta.seccion || "", pa = escaleta.partida || {};
+  if (!SECC[sec]) { sp.className = "secp"; sp.innerHTML = ""; return; }
+  sp.style.setProperty("--sc", SECC[sec][1]);
+  let html = `<h3>${SECC[sec][0]}</h3><div class="b">`;
+  if (sec === "partida")
+    html += `<button onclick="orden('/partida/saltar',{s:-10})">⏪ 10</button>
+      <button onclick="orden(${pa.play ? "'/partida/pausa',{on:1}" : "'/partida/play',{}"})">${pa.play ? "⏸ Pausa" : "▶ Play"}</button>
+      <button onclick="orden('/partida/saltar',{s:10})">10 ⏩</button>
+      <button class="${pa.lenta ? "on" : ""}" onclick="orden('/partida/lenta',{on:${pa.lenta ? 0 : 1}})">🐢</button>
+      <button class="w" onclick="orden('/partida/repeticion',{s:8})">🔁 ¡Repetición!</button>`;
+  else
+    html += [["efecto", "✨ Efecto"], ["heredado", "🧬 Heredado"], ["datos", "📊 Datos"], ["", "✖ Nada"]]
+      .map(([k, t]) => `<button onclick="orden('/carta_semana/resaltar',{parte:'${k}'})">${t}</button>`).join("");
+  sp.innerHTML = html + "</div>";
+  sp.className = "secp on";
+}
+
+// ---- Horizontal: dos columnas (se recoloca al girar el móvil) ----
+// A la izquierda va el programa y los botones; el resto (micro, guion…) se queda donde está,
+// porque mover el recuadro del micro lo reconectaría
+const IZQ = ["cabeceraW", "progwrap", "avisoMute", "avisoConexion", "avisoProximo", "secp", "grid", "navtema", "estado"];
+const huecos = {};
+function colocar() {
+  const app = document.getElementById("app");
+  if (!ROOM || !ID || app.style.display === "none") return;
+  const horiz = matchMedia("(orientation: landscape) and (min-width: 640px)").matches;
+  if (horiz === document.body.classList.contains("horiz")) return;
+  document.body.classList.toggle("horiz", horiz);
+  const cI = document.getElementById("colI");
+  for (const id of IZQ) {
+    const el = document.getElementById(id); if (!el) continue;
+    if (horiz) { huecos[id] = document.createComment(id); el.replaceWith(huecos[id]); cI.appendChild(el); }
+    else if (huecos[id]) { huecos[id].replaceWith(el); delete huecos[id]; }
+  }
+  try { tpIr(tpY); } catch {}
+}
+addEventListener("resize", colocar);
+addEventListener("orientationchange", () => setTimeout(colocar, 200));
 
 // ---- Ayudas para el directo: pantalla encendida, avisos y «se te oye» ----
 let wakeLock = null;
@@ -394,7 +462,7 @@ function cambiarOido() {
 // [ultimahora Texto], [quitar]. Las del principio (antes de cualquier texto) las lanza el directo al entrar el tema;
 // las demás se lanzan cuando la línea de lectura pasa por ellas (solo en el móvil de quien está leyendo).
 const RE_CMD = /\[(\w+)\s*([^\]]*)\]/g;
-const ICON = { video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar", apertura:"🎬 Apertura", creditos:"🏁 Créditos", cierre:"🏁 Créditos" };
+const ICON = { video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar", apertura:"🎬 Apertura", creditos:"🏁 Créditos", cierre:"🏁 Créditos", resaltar:"✨ Resaltar" };
 let tpClave = "", tpY = 0, tpDir = 0, tpUlt = 0, tpCmds = [];
 function guionHTML(notas) {
   let html = "", pos = 0, hubo = false, i = 0;
@@ -439,6 +507,7 @@ function tpOrden(c) {
     case "quitar": orden("/video/off"); orden("/pantalla", { img: "" }); break;
     case "apertura": { const n = /^\d+$/.test(p[0] || "") ? +p[0] : 5; orden("/apertura", { cuenta: n, subtitulo: /^\d+$/.test(p[0] || "") ? p.slice(1).join(" ") : a }); break; }
     case "creditos": case "cierre": orden("/cierre", { creditos: a, segundos: 32 }); break;
+    case "resaltar": orden("/carta_semana/resaltar", { parte: p[0] || "" }); break;
   }
 }
 function tpLanzar(i, manual) {
