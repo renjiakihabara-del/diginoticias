@@ -394,7 +394,7 @@ function cambiarOido() {
 // [ultimahora Texto], [quitar]. Las del principio (antes de cualquier texto) las lanza el directo al entrar el tema;
 // las demás se lanzan cuando la línea de lectura pasa por ellas (solo en el móvil de quien está leyendo).
 const RE_CMD = /\[(\w+)\s*([^\]]*)\]/g;
-const ICON = { video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar" };
+const ICON = { video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar", apertura:"🎬 Apertura", creditos:"🏁 Créditos", cierre:"🏁 Créditos" };
 let tpClave = "", tpY = 0, tpDir = 0, tpUlt = 0, tpCmds = [];
 function guionHTML(notas) {
   let html = "", pos = 0, hubo = false, i = 0;
@@ -437,6 +437,8 @@ function tpOrden(c) {
     case "emocion": if (p.length > 1) orden("/emote", { who: p[0], e: p[1] }); else if (p[0]) orden("/emote", { who: tpQuien || ID, e: p[0] }); break;
     case "sonido": orden("/sonido", { fx: a }); break;
     case "quitar": orden("/video/off"); orden("/pantalla", { img: "" }); break;
+    case "apertura": { const n = /^\d+$/.test(p[0] || "") ? +p[0] : 5; orden("/apertura", { cuenta: n, subtitulo: /^\d+$/.test(p[0] || "") ? p.slice(1).join(" ") : a }); break; }
+    case "creditos": case "cierre": orden("/cierre", { creditos: a, segundos: 32 }); break;
   }
 }
 function tpLanzar(i, manual) {

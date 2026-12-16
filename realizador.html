@@ -356,6 +356,8 @@
     <button class="sm" type="button" onclick="insertarCmd('emocion')">😮 Emoción</button>
     <button class="sm" type="button" onclick="insertarCmd('sonido')">🔔 Sonido</button>
     <button class="sm" type="button" onclick="insertarCmd('quitar')">✖ Quitar</button>
+    <button class="sm" type="button" onclick="insertarCmd('apertura')">🎬 Apertura</button>
+    <button class="sm" type="button" onclick="insertarCmd('creditos')">🏁 Créditos</button>
   </div>
   <textarea id="f_notas" maxlength="4000" style="min-height:160px" oninput="ayudaGuion()"></textarea>
   <p class="muted" id="f_guion">Las órdenes entre corchetes se lanzan solas: las que pones al principio, nada más entrar el tema; las del medio, cuando quien lee llega a ellas en el teleprompter. Un vídeo de YouTube se descarga en el PC en cuanto guardas el tema.</p>
@@ -610,12 +612,14 @@ document.querySelectorAll("#pa_pip button").forEach(b => b.addEventListener("cli
 // Órdenes del guion: se insertan donde esté el cursor
 function insertarCmd(c) {
   const ej = { video: "[video https://www.youtube.com/watch?v=…]", imagen: "[imagen BT14-001]", carta: "[carta BT14-001]", rotulo: "[rotulo Título | subtítulo]",
-    camara: "[camara close]", emocion: "[emocion sorpresa]", sonido: "[sonido campana]", quitar: "[quitar]" }[c];
+    camara: "[camara close]", emocion: "[emocion sorpresa]", sonido: "[sonido campana]", quitar: "[quitar]",
+    apertura: "[apertura 5 Programa 12]", creditos: "[creditos Realización: Renji]" }[c];
   const t = $("f_notas"), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
   const antes = t.value.slice(0, a), sep = antes && !/\s$/.test(antes) ? " " : "";
   t.value = antes + sep + ej + " " + t.value.slice(b);
   const ini = a + sep.length + ej.indexOf(" ") + 1, fin = a + sep.length + ej.length - 1;
   t.focus(); if (c !== "quitar") t.setSelectionRange(ini, fin);
+  if (c === "apertura" || c === "creditos") toast("Ponlo al principio del guion: se lanza al entrar el tema");
   ayudaGuion();
 }
 // Avisa del estado de los vídeos de YouTube del guion (se preparan en el PC)
