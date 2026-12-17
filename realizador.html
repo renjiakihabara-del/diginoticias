@@ -166,6 +166,10 @@
       <button data-cam="orbita" onclick="cam('orbita')">🌀 Órbita</button>
     </div>
     <div class="grid2" style="margin-top:8px">
+      <button data-cam="publico" onclick="cam('publico')">👥 Público</button>
+      <button data-cam="estudio" onclick="cam('estudio')">🎬 Estudio entero</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
       <button class="sm" onclick="cam('travelling')">↔️ Travelling por el plató</button>
       <button class="sm" onclick="cmd('/luces',{modo:'alerta',seconds:8})">🚨 Luces de alerta</button>
     </div>
@@ -188,7 +192,7 @@
       <button class="sm" id="b_pausa" onclick="cmd('/pausa',{on: estado && estado.pausa ? 0 : 1})">⏸ Volvemos enseguida</button>
       <button class="sm warn" onclick="if(confirmar('Empiezan los créditos finales.'))cmd('/cierre',{creditos: val('r_cred'), segundos: 32})">🎬 Créditos finales</button>
     </div>
-    <label>Grada del público</label>
+    <label>Público <span class="muted">(delante de la mesa; solo se ve en estos momentos)</span></label>
     <div class="grid2">
       <button class="sm" onclick="cmd('/publico/celebrar')">🎉 ¡Que celebren!</button>
       <button class="sm" onclick="if(confirmar('Se va todo el público de la grada.'))cmd('/publico/vaciar')">🧹 Vaciar grada</button>
@@ -378,7 +382,7 @@
     <div><label>Plano</label><select id="f_plano">
       <option value="">Automático</option><option value="close">Primer plano</option><option value="side">Lateral</option>
       <option value="two">Dos presentadores</option><option value="push">Acercamiento lento</option><option value="wide">General</option><option value="travelling">Travelling</option><option value="crane">Grúa</option><option value="auto">Sigue a quien habla</option>
-      <option value="tertulia">Tertulia (hombros y reacciones)</option><option value="cenital">Cenital</option><option value="orbita">Órbita</option><option value="contrapicado">Contrapicado</option><option value="hombro">Por encima del hombro</option>
+      <option value="tertulia">Tertulia (hombros y reacciones)</option><option value="cenital">Cenital</option><option value="orbita">Órbita</option><option value="contrapicado">Contrapicado</option><option value="hombro">Por encima del hombro</option><option value="publico">Público</option><option value="estudio">Estudio entero</option>
     </select></div>
   </div>
   <label>Sección</label>
@@ -430,7 +434,7 @@ const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
 const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
 const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", push:"Acercamiento", wide:"General", travelling:"Travelling", crane:"Grúa", auto:"Sigue voz",
-  cenital:"Cenital", orbita:"Órbita", contrapicado:"Contrapicado", hombro:"Hombro", tertulia:"Tertulia" };
+  cenital:"Cenital", orbita:"Órbita", contrapicado:"Contrapicado", hombro:"Hombro", tertulia:"Tertulia", publico:"Público", estudio:"Estudio" };
 const SECCIONES = { "": "📰 Noticias", partida: "🎮 Partida comentada", carta: "🃏 Carta de la semana" };
 const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
   ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
@@ -696,10 +700,10 @@ function ayudaGuion() {
 // ---- Programas en Markdown: pegar para importar y exportar ----
 const PLANOS_MD = { "primer plano": "close", "primerplano": "close", close: "close", lateral: "side", side: "side", dos: "two", "dos presentadores": "two", two: "two",
   acercamiento: "push", "acercamiento lento": "push", push: "push", general: "wide", wide: "wide", travelling: "travelling", grua: "crane", "grúa": "crane", crane: "crane",
-  cenital: "cenital", orbita: "orbita", "órbita": "orbita", contrapicado: "contrapicado", hombro: "hombro", "por encima del hombro": "hombro", tertulia: "tertulia",
+  cenital: "cenital", orbita: "orbita", "órbita": "orbita", contrapicado: "contrapicado", publico: "publico", "público": "publico", estudio: "estudio", hombro: "hombro", "por encima del hombro": "hombro", tertulia: "tertulia",
   auto: "auto", automatico: "", "automático": "", "sigue voz": "auto", "sigue a quien habla": "auto" };
 const PLANOS_ES = { close: "primer plano", side: "lateral", two: "dos", push: "acercamiento", wide: "general", travelling: "travelling", crane: "grúa", auto: "sigue a quien habla",
-  cenital: "cenital", orbita: "órbita", contrapicado: "contrapicado", hombro: "hombro", tertulia: "tertulia" };
+  cenital: "cenital", orbita: "órbita", contrapicado: "contrapicado", hombro: "hombro", tertulia: "tertulia", publico: "público", estudio: "estudio" };
 const GESTOS_MD = { senalar: "senalar", "señalar": "senalar", pensar: "pensar", celebrar: "celebrar", especial: "especial" };
 const SI = v => /^(s[ií]|yes|true|1|x)$/i.test(String(v).trim());
 let importado = null;
