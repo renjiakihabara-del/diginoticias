@@ -462,7 +462,7 @@ function cambiarOido() {
 // [ultimahora Texto], [quitar]. Las del principio (antes de cualquier texto) las lanza el directo al entrar el tema;
 // las demás se lanzan cuando la línea de lectura pasa por ellas (solo en el móvil de quien está leyendo).
 const RE_CMD = /\[(\w+)\s*([^\]]*)\]/g;
-const ICON = { video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar", apertura:"🎬 Apertura", creditos:"🏁 Créditos", cierre:"🏁 Créditos", resaltar:"✨ Resaltar" };
+const ICON = { gatchcarta:"🔍 Carta de Gatchmon", duftcarta:"⚔️ Carta de Duftmon", dracocarta:"🐉 Carta de Dracomon", gatocarta:"🐾 Carta de Gatomon", video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar", apertura:"🎬 Apertura", creditos:"🏁 Créditos", cierre:"🏁 Créditos", resaltar:"✨ Resaltar" };
 let tpClave = "", tpY = 0, tpDir = 0, tpUlt = 0, tpCmds = [];
 function guionHTML(notas) {
   let html = "", pos = 0, hubo = false, i = 0;
@@ -507,6 +507,11 @@ function tpOrden(c) {
     case "quitar": orden("/video/off"); orden("/pantalla", { img: "" }); break;
     case "apertura": { const n = /^\d+$/.test(p[0] || "") ? +p[0] : 5; orden("/apertura", { cuenta: n, subtitulo: /^\d+$/.test(p[0] || "") ? p.slice(1).join(" ") : a }); break; }
     case "creditos": case "cierre": orden("/cierre", { creditos: a, segundos: 32 }); break;
+    case "gatchcarta": case "duftcarta": case "dracocarta": case "gatocarta": {
+      const k = a.trim().toLowerCase();
+      if (["leer","camara","dejar"].includes(k)) orden("/gesto", { who: c.cmd === "gatchcarta" ? "gatchmon" : c.cmd === "duftcarta" ? "duftmon" : c.cmd === "dracocarta" ? "dracomon" : "gatomon", g: "carta_" + k });
+      break;
+    }
     case "resaltar": orden("/carta_semana/resaltar", { parte: p[0] || "" }); break;
   }
 }

@@ -401,6 +401,10 @@
     <button class="sm" type="button" onclick="insertarCmd('video')">🎬 Vídeo YT</button>
     <button class="sm" type="button" onclick="insertarCmd('imagen')">🖼️ Imagen</button>
     <button class="sm" type="button" onclick="insertarCmd('carta')">🃏 Carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('gatocarta')">🐾 Gatomon · carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('dracocarta')">🐉 Dracomon · carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('duftcarta')">⚔️ Duftmon · carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('gatchcarta')">🔍 Gatchmon · carta</button>
     <button class="sm" type="button" onclick="insertarCmd('rotulo')">📰 Rótulo</button>
     <button class="sm" type="button" onclick="insertarCmd('camara')">🎥 Cámara</button>
     <button class="sm" type="button" onclick="insertarCmd('emocion')">😮 Emoción</button>
@@ -439,6 +443,7 @@ const SECCIONES = { "": "📰 Noticias", partida: "🎮 Partida comentada", cart
 const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
   ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
 let estado = null, lastRx = 0, editIdx = -1, pintado = "";
+const GATO_CARTA = [["leer", "Recoger y leer"], ["camara", "Mirar a cámara"], ["dejar", "Devolver"]];
 const GESTOS = [["senalar","👉 Señalar"],["pensar","🤔 Pensar"],["celebrar","🙌 Celebrar"],["especial","⭐ Especial"]];
 const inicio = Date.now();
 const FROM = Q.get("from") || "realizador";
@@ -531,6 +536,8 @@ function pintar() {
     $("emos").dataset.ok = lineup().join();
     $("emos").innerHTML = lineup().map(id => `
       <div class="who"><i style="background:${COLORS[id] || "#19d3ff"}"></i>${esc(NAMES[id] || id)}</div>
+      ${["gatomon","dracomon","duftmon","gatchmon"].includes(id) ? `<div class="muted" style="margin-top:8px">🃏 Lectura de carta</div>
+      <div class="seg" style="margin:6px 0 10px">${GATO_CARTA.map(([k,l]) => `<button class="sm" onclick="cmd('/gesto',{who:'${id}',g:'carta_${k}'})">${l}</button>`).join("")}</div>` : ""}
       <div class="grid4 emo">${EMOTES.map(([k, e, l]) => `<button onclick="cmd('/emote',{who:'${id}',e:'${k}'})"><span>${e}</span>${l}</button>`).join("")}</div>
       <div class="grid4" style="margin-top:6px">${GESTOS.map(([k, l]) => `<button class="sm" onclick="cmd('/gesto',{who:'${id}',g:'${k}'})">${l}</button>`).join("")}</div>`).join("");
   }
@@ -676,7 +683,14 @@ document.querySelectorAll("#pa_pip button").forEach(b => b.addEventListener("cli
 
 // Órdenes del guion: se insertan donde esté el cursor
 function insertarCmd(c) {
-  const ej = { video: "[video https://www.youtube.com/watch?v=…]", imagen: "[imagen BT14-001]", carta: "[carta BT14-001]", rotulo: "[rotulo Título | subtítulo]",
+  if (["gatocarta","dracocarta","duftcarta","gatchcarta"].includes(c)) {
+    const accion = prompt("Acción de " + (c === "gatocarta" ? "Gatomon" : c === "gatchcarta" ? "Gatchmon" : c === "duftcarta" ? "Duftmon" : "Dracomon") + " (leer, camara o dejar)", "leer");
+    if (accion === null) return;
+    const k = accion.trim().toLowerCase().replace("á","a");
+    if (!GATO_CARTA.some(([a]) => a === k)) return toast("Elige leer, camara o dejar");
+    c += "_" + k;
+  }
+  const ej = c.startsWith("gatchcarta_") ? "[gatchcarta " + c.slice(11) + "]" : c.startsWith("duftcarta_") ? "[duftcarta " + c.slice(10) + "]" : c.startsWith("dracocarta_") ? "[dracocarta " + c.slice(11) + "]" : c.startsWith("gatocarta_") ? "[gatocarta " + c.slice(10) + "]" : { video: "[video https://www.youtube.com/watch?v=…]", imagen: "[imagen BT14-001]", carta: "[carta BT14-001]", rotulo: "[rotulo Título | subtítulo]",
     camara: "[camara close]", emocion: "[emocion sorpresa]", sonido: "[sonido campana]", quitar: "[quitar]",
     apertura: "[apertura 5 Programa 12]", creditos: "[creditos Realización: Renji]", resaltar: "[resaltar efecto]" }[c];
   const t = $("f_notas"), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
