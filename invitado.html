@@ -357,7 +357,8 @@ function pintarEscaleta() {
 
 
 // ---- Sección en antena: botones propios de la Partida comentada y la Carta de la semana ----
-const SECC = { partida: ["🎮 Partida comentada", "#3dff8a"], carta: ["🃏 Carta de la semana", "#ffc928"] };
+const SECC = { partida: ["🎮 Partida comentada", "#3dff8a"], carta: ["🃏 Carta de la semana", "#ffc928"],
+  torneo: ["🏆 Torneo · Top 8", "#b56cff"], pregunta: ["💬 Pregunta del chat", "#19d3ff"], encuesta: ["📊 Encuesta en directo", "#ff3fb4"] };
 function pintarSeccion() {
   const sp = document.getElementById("secp"), sec = escaleta.seccion || "", pa = escaleta.partida || {};
   if (!SECC[sec]) { sp.className = "secp"; sp.innerHTML = ""; return; }
@@ -369,7 +370,18 @@ function pintarSeccion() {
       <button onclick="orden('/partida/saltar',{s:10})">10 ⏩</button>
       <button class="${pa.lenta ? "on" : ""}" onclick="orden('/partida/lenta',{on:${pa.lenta ? 0 : 1}})">🐢</button>
       <button class="w" onclick="orden('/partida/repeticion',{s:8})">🔁 ¡Repetición!</button>`;
-  else
+  else if (sec === "torneo")
+    html += [1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button class="${(escaleta.torneo || {}).resaltado == n ? "on" : ""}" onclick="orden('/torneo/resaltar',{puesto:${n}})">${n}º</button>`).join("")
+      + `<button class="w" style="background:#16306b" onclick="orden('/torneo/resaltar',{puesto:0})">✖ Ninguno</button>`;
+  else if (sec === "pregunta") {
+    const q = escaleta.pregunta_actual || {}, n = (escaleta.preguntas || []).length;
+    html += `<div style="grid-column:1/-1;font-size:14px;margin-bottom:4px">${q.texto ? `<b>@${escH(q.usuario || "")}</b>: ${escH(q.texto)}` : "Sin pregunta en pantalla"} · ${n} en cola</div>
+      <button style="grid-column:span 2" onclick="orden('/pregunta/siguiente',{})">⏭ Siguiente</button><button style="grid-column:span 2" onclick="orden('/pregunta/ocultar',{})">✖ Quitar</button>`;
+  } else if (sec === "encuesta") {
+    const e = escaleta.encuesta || {};
+    html += e.opciones ? `<div style="grid-column:1/-1;font-size:14px;margin-bottom:4px">${escH(e.pregunta || "")} · ${e.fin ? "terminada" : Math.ceil(e.quedan || 0) + " s"}<br>${e.opciones.map((o, i) => `${escH(o)}: <b>${(e.votos || [])[i] || 0}</b>`).join(" · ")}</div>
+      <button style="grid-column:span 2" onclick="orden('/encuesta/fin',{})">🏁 Resultado</button><button style="grid-column:span 2" onclick="orden('/encuesta/ocultar',{})">✖ Quitar</button>` : `<div style="grid-column:1/-1">Sin encuesta abierta</div>`;
+  } else
     html += [["efecto", "✨ Efecto"], ["heredado", "🧬 Heredado"], ["datos", "📊 Datos"], ["", "✖ Nada"]]
       .map(([k, t]) => `<button onclick="orden('/carta_semana/resaltar',{parte:'${k}'})">${t}</button>`).join("");
   sp.innerHTML = html + "</div>";

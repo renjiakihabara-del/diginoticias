@@ -136,6 +136,8 @@
       <button class="sm" onclick="editar(-1)">＋ Añadir tema</button>
     </div>
     <p class="muted">Toca un tema para ponerlo en antena. ✎ para editarlo. Los invitados también pueden saltar de tema desde su página.</p>
+    <button class="sm" style="margin-top:6px" onclick="cmd('/ensayo')">🧪 Ensayo general</button>
+    <div id="ensayo" class="muted" style="margin-top:6px"></div>
     <div id="programas">
     <h2>Programas guardados</h2>
     <div class="row"><select id="p_sel"></select><button class="sm" style="flex:none" onclick="cargarPrograma()">Cargar</button><button class="sm" style="flex:none" onclick="if(val('p_sel')&&confirmar('¿Borrar «'+val('p_sel')+'»?'))cmd('/escaleta/borrar',{nombre:val('p_sel')})">🗑</button></div>
@@ -268,17 +270,35 @@
     <h2>Preguntas del chat <span id="nq" class="muted"></span></h2>
     <div class="list" id="pregs"></div>
     <p class="muted">Llegan con <b>!pregunta texto</b> en el chat (SAMMI). Tócala para sacarla en pantalla.</p>
-    <button class="sm" style="width:100%" onclick="cmd('/pregunta/ocultar')">Quitar pregunta de pantalla</button>
+    <div class="grid2">
+      <button class="sm pri" onclick="cmd('/pregunta/siguiente')">⏭ Siguiente pregunta</button>
+      <button class="sm" onclick="cmd('/pregunta/ocultar')">Quitar de pantalla</button>
+    </div>
     <h2>Encuesta</h2>
     <div id="enc_live"></div>
     <input id="e_q" placeholder="Pregunta (p. ej. ¿Qué carta banearán?)">
     <input id="e_o" style="margin-top:8px" placeholder="Opciones separadas por | (Rapidmon|Omnimon|BT14-001)">
+    <div class="row" style="margin-top:8px"><input id="e_s" type="number" min="0" max="900" value="60" style="max-width:90px"><span class="muted" style="align-self:center">segundos (0 = sin límite)</span></div>
     <div class="grid3" style="margin-top:8px">
-      <button class="sm pri" onclick="cmd('/encuesta',{pregunta:val('e_q'),opciones:val('e_o')})">📊 Lanzar</button>
+      <button class="sm pri" onclick="cmd('/encuesta',{pregunta:val('e_q'),opciones:val('e_o'),segundos:val('e_s')})">📊 Lanzar</button>
       <button class="sm" onclick="cmd('/encuesta/fin')">🏁 Resultado</button>
       <button class="sm" onclick="cmd('/encuesta/ocultar')">Quitar</button>
     </div>
     <p class="muted">El chat vota con <b>!1</b>, <b>!2</b>, <b>!3</b>… (SAMMI), o SAMMI manda los totales de una encuesta de Twitch.</p>
+    <h2>Torneo · Top 8</h2>
+    <input id="t_tit" placeholder="Título (p. ej. Regional Madrid)">
+    <textarea id="t_txt" style="margin-top:8px;min-height:110px;font-size:13px" placeholder="64 jugadores · 20/12/2026&#10;1 | Ana | Imperialdramon | rojo/azul | BT14-001&#10;2 | Luis | Beelzemon | morado&#10;…"></textarea>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm pri" onclick="cmd('/torneo/mostrar',{titulo:val('t_tit'),texto:$('t_txt').value})">🏆 Mostrar</button>
+      <select id="t_res" onchange="cmd('/torneo/resaltar',{puesto:this.value})"><option value="0">Resaltar…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+      <button class="sm" onclick="cmd('/torneo/ocultar')">Quitar</button>
+    </div>
+    <h2>Público y regidor</h2>
+    <div class="grid3">
+      <button class="sm" onclick="cmd('/publico/reaccion',{tipo:'aplauso'})">👏 Aplauso</button>
+      <button class="sm" onclick="cmd('/publico/reaccion',{tipo:'risa'})">😂 Risas</button>
+      <button class="sm" onclick="cmd('/regidor')">🦊 Regidor da paso</button>
+    </div>
   </section>
 
   <!-- EMOCIONES -->
@@ -386,10 +406,11 @@
     </select></div>
   </div>
   <label>Sección</label>
-  <select id="f_sec" onchange="verSec()"><option value="">📰 Noticias (normal)</option><option value="partida">🎮 Partida comentada</option><option value="carta">🃏 Carta de la semana</option></select>
+  <select id="f_sec" onchange="verSec()"><option value="">📰 Noticias (normal)</option><option value="partida">🎮 Partida comentada</option><option value="carta">🃏 Carta de la semana</option><option value="torneo">🏆 Torneo · Top 8</option><option value="pregunta">💬 Pregunta del chat</option><option value="encuesta">📊 Encuesta en directo</option></select>
   <div id="f_secp" class="row" style="display:none;margin-top:6px">
     <select id="f_partida"></select><select id="f_mazo"></select>
   </div>
+  <textarea id="f_extra" style="display:none;min-height:110px;font-size:13px;margin-top:6px"></textarea>
   <p class="muted" id="f_sech"></p>
   <label>Carta o imagen (código como BT14-001, o enlace https)</label>
   <div class="row"><input id="f_img" maxlength="300" placeholder="BT14-001" oninput="prevImg()"><img id="f_prev" style="flex:none;height:64px;display:none;border-radius:4px"></div>
@@ -439,7 +460,8 @@ const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatch
 const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
 const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", push:"Acercamiento", wide:"General", travelling:"Travelling", crane:"Grúa", auto:"Sigue voz",
   cenital:"Cenital", orbita:"Órbita", contrapicado:"Contrapicado", hombro:"Hombro", tertulia:"Tertulia", publico:"Público", estudio:"Estudio" };
-const SECCIONES = { "": "📰 Noticias", partida: "🎮 Partida comentada", carta: "🃏 Carta de la semana" };
+const SECCIONES = { "": "📰 Noticias", partida: "🎮 Partida comentada", carta: "🃏 Carta de la semana", torneo: "🏆 Torneo · Top 8", pregunta: "💬 Pregunta del chat", encuesta: "📊 Encuesta" };
+const SEC_COLOR = { partida: "#3dff8a", carta: "#ffc928", torneo: "#b56cff", pregunta: "#19d3ff", encuesta: "#ff3fb4" };
 const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
   ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
 let estado = null, lastRx = 0, editIdx = -1, pintado = "";
@@ -478,8 +500,17 @@ function cam(shot, who = "") { cmd("/camera", { shot, who }); }
 
 function lineup() { return (estado && estado.lineup && estado.lineup.length) ? estado.lineup : Object.keys(NAMES); }
 
+function pintarEnsayo() {
+  const e = estado.ensayo, el = $("ensayo"); if (!el) return;
+  if (!e || !e.avisos) { el.innerHTML = ""; return; }
+  if (!e.avisos.length) { el.innerHTML = `✅ Ensayo de las ${esc(e.hora)}: todo en orden (${e.temas} temas).`; return; }
+  el.innerHTML = `<b>Ensayo de las ${esc(e.hora)}</b> · ${e.avisos.length} avisos` + e.avisos.map(a =>
+    `<div style="padding:6px 8px;margin-top:4px;border-radius:8px;background:${a.nivel === "error" ? "#4a1020" : "#3a3010"};cursor:${a.tema >= 0 ? "pointer" : "default"}"
+      ${a.tema >= 0 ? `onclick="editar(${a.tema})"` : ""}>${a.nivel === "error" ? "⛔" : "⚠️"} ${a.tema >= 0 ? `<b>Tema ${a.tema + 1}:</b> ` : ""}${esc(a.texto)}</div>`).join("");
+}
 function pintar() {
   if (!estado) return;
+  pintarEnsayo();
   const items = estado.escaleta || [], cur = estado.current;
   const it = items[cur];
   $("onair").innerHTML = it
@@ -491,7 +522,7 @@ function pintar() {
     <div class="item ${i === cur ? "cur" : ""}">
       <div class="num">${i + 1}</div>
       <div class="txt" onclick="cmd('/escaleta/go',{index:${i}})"><b>${esc(x.titulo || "(sin titular)")}</b>
-        <small>${x.seccion ? `<b style="display:inline;color:${x.seccion === "carta" ? "#ffc928" : "#3dff8a"}">${SECCIONES[x.seccion]}</b> · ` : ""}${x.quien ? esc(NAMES[x.quien] || x.quien) + " · " : ""}${esc(PLANOS[x.plano] || "Auto")}${x.imagen ? " · 🃏 " + esc(x.imagen.length > 14 ? "imagen" : x.imagen) + (x.revelar ? " (revelar)" : "") : ""}${x.ultima_hora ? " · 🔴 Última hora" : ""}${/\[video\s/i.test(x.notas || "") ? " · 🎬 vídeo" : ""}</small></div>
+        <small>${x.seccion ? `<b style="display:inline;color:${SEC_COLOR[x.seccion] || "#3dff8a"}">${SECCIONES[x.seccion]}</b> · ` : ""}${x.quien ? esc(NAMES[x.quien] || x.quien) + " · " : ""}${esc(PLANOS[x.plano] || "Auto")}${x.imagen ? " · 🃏 " + esc(x.imagen.length > 14 ? "imagen" : x.imagen) + (x.revelar ? " (revelar)" : "") : ""}${x.ultima_hora ? " · 🔴 Última hora" : ""}${/\[video\s/i.test(x.notas || "") ? " · 🎬 vídeo" : ""}</small></div>
       <button class="sm ed" onclick="editar(${i})">✎</button>
     </div>`).join("") || `<p class="muted">La escaleta está vacía.</p>`;
   // Cámaras
@@ -556,14 +587,20 @@ function editar(i) {
   const pa = (estado.partida && estado.partida.partidas) || [], mz = (estado.mazo && estado.mazo.mazos) || [];
   $("f_partida").innerHTML = `<option value="">(partida en pantalla)</option>` + pa.map(n => `<option>${esc(n)}</option>`).join("");
   $("f_mazo").innerHTML = `<option value="">(sin mazo)</option>` + mz.map(n => `<option>${esc(n)}</option>`).join("");
-  $("f_sec").value = it.seccion || ""; $("f_partida").value = it.partida || ""; $("f_mazo").value = it.mazo || ""; verSec();
+  $("f_sec").value = it.seccion || ""; $("f_partida").value = it.partida || ""; $("f_mazo").value = it.mazo || ""; $("f_extra").value = it.extra || ""; verSec();
   $("modal").classList.add("act");
 }
 function verSec() {
   const s = $("f_sec").value;
   $("f_secp").style.display = s === "partida" ? "flex" : "none";
+  $("f_extra").style.display = s === "torneo" || s === "encuesta" ? "block" : "none";
+  $("f_extra").placeholder = s === "torneo" ? "Regional Madrid · 64 jugadores\n1 | Ana | Imperialdramon | rojo/azul | BT14-001\n2 | Luis | Beelzemon | morado\n3 | …"
+    : "¿Qué color domina el formato? | Rojo | Azul | Morado | 60";
   $("f_sech").textContent = s === "partida" ? "Al entrar: transición de sección y la partida a pantalla completa con marcador. Elige partida y mazo (opcional)."
-    : s === "carta" ? "Al entrar: transición y la ficha grande de la carta del campo «Carta o imagen» (p. ej. BT14-001) con sus datos. En el guion puedes poner [resaltar efecto], [resaltar heredado] o [resaltar datos]."
+    : s === "torneo" ? "Al entrar: transición y la tabla del Top 8. Una línea por puesto: «puesto | jugador | mazo | colores | carta (opcional)». Una línea sin número sirve de subtítulo."
+    : s === "pregunta" ? "Al entrar: transición y la primera pregunta de la cola del chat (!pregunta …). Desde Rótulos pasas a la siguiente."
+    : s === "encuesta" ? "Al entrar: se abre la encuesta. Formato: «Pregunta | opción 1 | opción 2 | … | segundos». El chat vota con !1, !2… y al acabar el tiempo sale la ganadora."
+    : s === "carta" ? "Al entrar: el presentador del tema coge la carta y la lee, transición y la ficha grande de la carta del campo «Carta o imagen» (p. ej. BT14-001) con sus datos. En el guion puedes poner [resaltar efecto], [resaltar heredado] o [resaltar datos]."
     : "Los temas seguidos de la misma sección comparten estilo; al cambiar de sección sale una transición propia.";
 }
 function prevImg() { const u = imgURL(val("f_img")); $("f_prev").style.display = u ? "block" : "none"; if (u) $("f_prev").src = u; }
@@ -575,7 +612,7 @@ function cerrar() { $("modal").classList.remove("act"); }
 function guardar() {
   const item = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
     notas: $("f_notas").value, ultima_hora: $("f_uh").checked, imagen: val("f_img"), revelar: $("f_rev").checked, gesto: $("f_gesto").value,
-    seccion: $("f_sec").value, partida: $("f_partida").value, mazo: $("f_mazo").value };
+    seccion: $("f_sec").value, partida: $("f_partida").value, mazo: $("f_mazo").value, extra: $("f_extra").value };
   if (editIdx >= 0) cmd("/escaleta/item", { index: editIdx, item }); else cmd("/escaleta/add", { item });
   cerrar();
 }
@@ -745,7 +782,8 @@ function analizarMD(txt) {
       else if (["barra", "ticker", "ultimas"].includes(k)) it.ticker = v.slice(0, 400);
       else if (["imagen", "carta"].includes(k)) it.imagen = v.slice(0, 300);
       else if (k === "revelar") it.revelar = SI(v);
-      else if (k === "seccion") { const sv = v.toLowerCase(); it.seccion = /partida/.test(sv) ? "partida" : /carta/.test(sv) ? "carta" : ""; }
+      else if (k === "seccion") { const sv = v.toLowerCase(); it.seccion = /partida/.test(sv) ? "partida" : /carta/.test(sv) ? "carta" : /torneo|top/.test(sv) ? "torneo" : /pregunta/.test(sv) ? "pregunta" : /encuesta/.test(sv) ? "encuesta" : ""; }
+      else if (k === "datos" || k === "extra") it.extra = (it.extra ? it.extra + "\n" : "") + v.slice(0, 2000);
       else if (k === "partida") it.partida = v.slice(0, 40);
       else if (k === "mazo") it.mazo = v.slice(0, 40);
       else if (k === "gesto") it.gesto = GESTOS_MD[v.toLowerCase()] || "";
@@ -792,7 +830,8 @@ function exportarMD() {
     if (x.ticker) md += `- barra: ${x.ticker}\n`;
     if (x.imagen) md += `- imagen: ${x.imagen}\n`;
     if (x.revelar) md += `- revelar: sí\n`;
-    if (x.seccion) md += `- sección: ${x.seccion === "carta" ? "Carta de la semana" : "Partida comentada"}\n`;
+    if (x.seccion) md += `- sección: ${SECCIONES[x.seccion].replace(/^\S+\s/, "")}\n`;
+    if (x.extra) for (const l of x.extra.split("\n")) if (l.trim()) md += `- datos: ${l.trim()}\n`;
     if (x.partida) md += `- partida: ${x.partida}\n`;
     if (x.mazo) md += `- mazo: ${x.mazo}\n`;
     if (x.gesto) md += `- gesto: ${x.gesto}\n`;

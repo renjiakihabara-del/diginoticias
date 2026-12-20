@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DIGI·NOTICIAS · Realización PC</title>
+<style>
+  :root { --c:#19d3ff; --navy:#0a1a3a; --bg:#050c20; --card:#0e1d44; --line:#24427f; --red:#e8122d; --yel:#ffcf33; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:#fff; font-family:system-ui,"Segoe UI",sans-serif; }
+  body { min-height:100vh; padding:12px 12px calc(84px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .logo { font-weight:800; letter-spacing:.5px; font-size:15px; color:#cfe2ff; }
+  .logo b { color:var(--c); }
+  .conn { margin-left:auto; font-size:12px; color:#9fb3dc; display:flex; align-items:center; gap:6px; }
+  .conn i { width:9px; height:9px; border-radius:50%; background:#666; display:inline-block; }
+  .conn.ok i { background:#2bd46a; } .conn.bad i { background:var(--red); }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1px; color:#8fa6d6; margin:16px 0 8px; }
+  .onair { background:linear-gradient(160deg,#16306b,#0c1c44); border:2px solid var(--c); border-radius:14px; padding:12px; }
+  .onair .k { font-size:11px; font-weight:800; color:var(--bg); background:var(--red); padding:2px 8px; border-radius:4px; display:inline-block; }
+  .onair .t { font-size:20px; font-weight:800; margin:8px 0 4px; }
+  .onair .s { font-size:13px; color:#b9c9ea; }
+  .onair .n { font-size:14px; color:#e5edff; margin-top:8px; white-space:pre-wrap; }
+  .nav { display:grid; grid-template-columns:1fr 1.6fr; gap:10px; margin-top:10px; }
+  button { font:inherit; color:#fff; border:0; border-radius:12px; padding:14px 10px; font-weight:800; font-size:16px;
+    background:#16306b; box-shadow:inset 0 0 0 2px var(--line); touch-action:manipulation; user-select:none; }
+  button:active { transform:scale(.97); }
+  button.pri { background:var(--c); color:var(--navy); box-shadow:none; }
+  button.warn { background:var(--red); box-shadow:none; }
+  button.sm { padding:8px 10px; font-size:14px; border-radius:9px; }
+  button.on { box-shadow:inset 0 0 0 3px var(--c), 0 0 14px rgba(25,211,255,.5); }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .item { display:flex; gap:10px; align-items:center; background:var(--card); border-radius:12px; padding:10px; box-shadow:inset 0 0 0 1px var(--line); }
+  .item.cur { box-shadow:inset 0 0 0 2px var(--c); background:#13306a; }
+  .item .num { width:28px; height:28px; border-radius:50%; background:#1c3a78; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex:none; }
+  .item.cur .num { background:var(--red); }
+  .item .txt { flex:1; min-width:0; }
+  .item .txt b { display:block; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .txt small { color:#9fb3dc; font-size:12px; }
+  .item .ed { flex:none; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .who { font-weight:800; font-size:14px; margin:12px 0 6px; display:flex; align-items:center; gap:8px; }
+  .who i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  input, textarea, select { width:100%; background:#0f1f45; color:#fff; border:1px solid var(--line); border-radius:9px; padding:11px; font:inherit; font-size:16px; }
+  textarea { min-height:90px; resize:vertical; }
+  label { font-size:12px; color:#9fb3dc; display:block; margin:10px 0 4px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { flex:1; }
+  .tabs { position:fixed; left:0; right:0; bottom:0; display:grid; grid-template-columns:repeat(5,1fr); background:#071331;
+    border-top:1px solid var(--line); padding:6px 6px calc(6px + env(safe-area-inset-bottom)); gap:6px; z-index:5; }
+  .tabs button { background:transparent; box-shadow:none; font-size:12px; padding:6px 2px; color:#9fb3dc; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .tabs button span { font-size:22px; }
+  .tabs button.act { color:var(--c); }
+  section { display:none; } section.act { display:block; }
+  .emo button { padding:10px 4px; font-size:13px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .emo button span { font-size:28px; }
+  .modal { position:fixed; inset:0; background:rgba(2,6,18,.85); display:none; z-index:10; overflow:auto; padding:16px 14px 40px; }
+  .modal.act { display:block; }
+  .modal .box { background:#0b1838; border:1px solid var(--line); border-radius:14px; padding:14px; max-width:560px; margin:0 auto; }
+  .chk { display:flex; align-items:center; gap:10px; margin-top:12px; font-size:15px; }
+  .chk input { width:22px; height:22px; }
+  .muted { color:#7f93c0; font-size:12px; }
+  #toast { position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#123; border:1px solid var(--c);
+    color:#fff; padding:8px 14px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:20; }
+  #toast.show { opacity:1; }
+  .vdo { position:fixed; width:2px; height:2px; opacity:0; pointer-events:none; left:0; top:0; }
+  .vdo.ver { position:static; width:100%; height:180px; opacity:1; pointer-events:auto; border:2px solid var(--c); border-radius:12px; margin-top:12px; }
+  #ayuda { display:none; background:#2a1630; border:1px solid var(--red); border-radius:12px; padding:10px; margin-bottom:10px; font-size:14px; }
+  .embed header { display:none; }
+  .setup { display:flex; flex-direction:column; gap:10px; max-width:480px; }
+  .setup button { background:var(--c); color:var(--navy); }
+  .pz { position:relative; width:100%; aspect-ratio:1280/576; background:#000 center/cover no-repeat; border:2px solid var(--c); border-radius:10px; overflow:hidden; touch-action:none; }
+  .pz canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .pz .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#7f93c0; font-size:13px; text-align:center; padding:10px; pointer-events:none; }
+  .tiempo { display:flex; justify-content:space-between; font-size:13px; color:#b9c9ea; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .cartas { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .cartas div { position:relative; border-radius:6px; overflow:hidden; box-shadow:inset 0 0 0 1px var(--line); background:#0f1f45; aspect-ratio:.716; }
+  .cartas div.on { box-shadow:0 0 0 3px var(--yel); }
+  .cartas img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cartas b { position:absolute; right:3px; bottom:3px; background:#06102a; color:var(--yel); font-size:12px; border-radius:8px; padding:0 5px; }
+  .cartas i { position:absolute; left:3px; top:3px; background:var(--red); font-style:normal; font-size:11px; border-radius:6px; padding:0 4px; }
+  .seg { display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:center; margin-top:6px; }
+  .seg b { text-align:center; font-size:18px; }
+  #tabs.seis { grid-template-columns:repeat(6,1fr); }
+
+:root{--c:#43dafa;--line:#253658;--card:#111e36;--bg:#070f20;--red:#ff4667;color-scheme:dark}
+body{padding:0;height:100dvh;overflow:hidden;font-size:clamp(13px,.87vw,17px);--gap:1vw}
+header,footer,.flex{display:flex;align-items:center;gap:.65em}
+header,footer{background:#0d192f;padding:0 1.2vw;margin:0;height:7.6vh;border-bottom:1px solid var(--line)}
+header strong{font-size:1.26em;letter-spacing:-.04em}header strong b,.cyan{color:var(--c)}
+header time{font:600 1.15em monospace} .conn{margin:0;color:#ff859a}.conn.ok{color:#5ce8b6}
+button,button.sm{font:600 .97em system-ui;padding:.64em .72em;background:#1a2c4b;border-radius:8px;box-shadow:inset 0 0 0 1px #304467;cursor:pointer}
+button:hover,.item:hover{background:#253e66}button.on{color:var(--c);background:#103952;box-shadow:inset 0 0 0 1px var(--c)}
+button.pri{color:#05162c;background:var(--c)}button.warn{background:#a62045}
+main{height:83.8vh;display:grid;grid-template-columns:26fr 43fr 31fr;gap:var(--gap);padding:var(--gap);grid-template-rows:minmax(0,1fr)}
+aside,article,.tile,#drawer,.modal .box{min-width:0;background:#101c32;border:1px solid var(--line);border-radius:13px;padding:1vw}
+aside,article{display:flex;flex-direction:column;gap:1.3vh;overflow:hidden}
+article{background:#0b152a}
+h3,h4{margin:0}h3{font-size:1.17em}h4,.cap{font-size:.84em;text-transform:uppercase;letter-spacing:.11em;color:#9eb5da;font-weight:700}
+small,.muted,label{color:#a7badb;font-size:.9em}.grow{flex:1;min-width:0}
+.scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:#38557f transparent;min-height:0}
+#queue .item{padding:.65em .65em;gap:.55em;margin-bottom:.4em;cursor:grab;background:#162641;border:1px solid transparent;box-shadow:none;border-radius:9px}
+#queue .cur{background:linear-gradient(110deg,#501f3c,#241d36);border-color:#ff5076}
+#queue .txt{cursor:pointer}#queue .txt b{font-size:1em;margin-bottom:.35em}#queue small{font-size:.86em}
+#queue .ed{box-shadow:none;color:#b1c2dd;background:none;font-size:1.23em;padding:.2em}
+#queue .drop{border-top:3px solid var(--c)}.index{font:600 1em monospace;color:#829bc4}
+#queue .cur .index,.live{color:#ff6581}
+#screen{position:relative;background:radial-gradient(ellipse at 60% 20%,#123b6a,transparent 71%),repeating-linear-gradient(120deg,#0d213d 0 1px,#0b1930 1px 15px);border:1px solid #354969;border-radius:9px;overflow:hidden;display:grid;place-items:center;min-height:0;flex:0 1 auto;aspect-ratio:16/9;width:100%;max-height:36vh}
+#screen iframe{position:absolute;width:100%;height:100%;border:0;background:black}
+#screen .empty{text-align:center;color:#a9c7ec}#screen .empty b{display:block;color:white;font-size:1.75em;margin:.35em}
+#now{font-size:1.48em;letter-spacing:-.025em;margin:.24em 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#cue{white-space:pre-wrap;line-height:1.55;font-size:1.08em;color:#dce7fd;flex:1;min-height:6vh}
+#next{font-size:1.06em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#take{font-size:1.16em;padding:.77em}
+#desk{gap:1.25vh;overflow:auto;scrollbar-width:thin}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.43em}
+#shots button{font-size:.94em;display:flex;align-items:center;gap:.48em;padding:.88em .46em}
+#shots svg{width:1.44em;height:1.44em;stroke:#9dbbe6;fill:none;stroke-width:1.7;flex:none}
+kbd{font:600 .9em monospace;color:#cbdaf7;padding:.13em .34em;border:1px solid #435877;border-radius:4px;background:#0a152a}
+#shots kbd{margin-left:auto;font-size:.8em}
+#people button{padding:.6em .2em;font-size:.92em}#people span{display:block;font:600 .9em monospace;margin-bottom:.35em}
+#actions button{padding:.48em .12em;font-size:.89em}
+#desk hr{border:0;border-top:1px solid var(--line);width:100%;margin:.15em 0}
+#desk .quick{margin-top:auto} .urgent{color:#ff8599!important;background:#401f36!important}
+footer{height:8.6vh;border-top:1px solid var(--line);gap:.5em}
+footer button{flex:1;white-space:nowrap;font-size:.96em;height:69%}
+footer button:last-child{flex:1.32}
+#drawer{position:fixed;right:1vw;bottom:9.6vh;width:min(670px,50vw);max-height:80vh;overflow:auto;z-index:6;box-shadow:0 12px 64px #000b;border-color:#4572a0;padding:1.25em}
+#drawer>div:first-child{position:sticky;top:-1.3em;background:#101c32;z-index:2;padding:.65em 0}
+#drawer section{display:block}#modal{padding:0}#modal .box{margin:0 0 0 auto;max-width:none;width:46vw;border-radius:0;min-height:100vh}
+#ayuda,.vdo.ver{position:fixed;z-index:9;left:30%;top:10%;width:40%}.vdo.ver{top:22%}
+#setup{margin:12vh auto;padding:2em;background:#101c32;border-radius:12px}
+input,textarea,select{font-size:1em;padding:.7em;background:#0c172d}
+#status{max-width:31vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#clockPoll{color:#ffda69} #mic{color:#5ce8b6}
+[hidden]{display:none!important}
+@media(max-height:820px){#desk{gap:.95vh}#shots button{padding:.65em .36em}#actions button{padding:.42em .12em}}
+</style></head><body>
+<header><strong>DIGI<b>·</b>NOTICIAS</strong><span class="cap">/ Realización</span><div class="grow"></div><span id="mic"></span><span id="clockPoll"></span><div class="conn" id="conn"><i></i><span>Sin conexión</span></div><time id="clock"></time><button onclick="openPanel('help')">? Atajos</button></header>
+<div id="setup" class="setup" style="display:none">
+  <p class="muted">Este enlace no tiene sala. Rellénalo con la misma sala y contraseña del puente:</p>
+  <input id="s_room" placeholder="Sala">
+  <input type="password" id="s_pass" placeholder="Contraseña (si la hay)">
+  <button onclick="entrar()">Entrar</button>
+</div>
+
+<div id="ayuda">No llega señal del directo. Comprueba que el <b>puente</b> está abierto con la misma sala (recárgalo si lo abriste antes de la actualización). Si abajo aparece un botón de VDO.Ninja, tócalo.</div>
+
+<div id="console" hidden>
+<main>
+<aside><div class="flex"><h3 class="grow">Escaleta <small id="count"></small></h3><button onclick="openPanel('files')">Programas</button></div>
+<div class="flex"><button class="grow" onclick="editar(-1)">＋ Añadir tema</button><button class="grow" onclick="ensayar()">✓ Ensayo general</button></div>
+<div id="queue" class="scroll grow"></div><small>Arrastra para ordenar · ✎ Editar · Título para emitir</small></aside>
+<article>
+<div class="flex"><h4 class="live grow">● En antena</h4><b class="cyan" id="status"></b><span id="liveShot"></span></div>
+<div id="screen"><div class="empty"><span class="cap">Señal de programa</span><b id="fallback">DIGI·NOTICIAS</b><span>Sin retorno de vídeo · Añade view al enlace</span></div></div>
+<div><h3 id="now">Esperando al puente</h3><small id="by"></small></div>
+<h4>Guion</h4><div class="scroll" id="cue"></div>
+<div class="tile"><h4 class="cyan">Siguiente</h4><div id="next"></div></div>
+<div class="flex"><button onclick="cmd('/escaleta/prev')">← Anterior</button><button class="pri grow" id="take" onclick="cmd('/escaleta/next')">Pasar al siguiente　→　<kbd>Espacio</kbd></button></div>
+</article>
+<aside id="desk">
+<div class="flex"><h3 class="grow">Cámaras</h3><button id="auto" onclick="cam('auto')">Auto <kbd>A</kbd></button><button id="tertulia" onclick="cam('tertulia')">Tertulia <kbd>T</kbd></button></div>
+<div class="grid4" id="people"></div><div class="grid" id="shots"></div>
+<hr><div class="flex"><h4 class="grow" id="acting">Emociones</h4><button id="b_auto" onclick="cmd('/auto_emociones',{on:estado?.auto_emo?0:1})">Auto</button></div>
+<div class="grid4" id="actions"></div>
+<h4>Leer carta</h4><div class="grid" id="read"></div>
+<div class="flex quick"><button class="grow" onclick="openPanel('rot')">▤ Rótulos</button><button class="grow urgent" onclick="openPanel('breaking')">● Última hora</button><button onclick="clearAir()">Quitar <kbd>Esc</kbd></button></div>
+</aside>
+</main><footer id="sections"></footer></div>
+<div id="drawer" hidden><div class="flex"><h3 class="grow" id="panelName"></h3><button onclick="dismiss()">Cerrar ×</button></div>
+<section hidden id="pane_files"><div id="programas">
+    <h2>Programas guardados</h2>
+    <div class="row"><select id="p_sel"></select><button class="sm" style="flex:none" onclick="cargarPrograma()">Cargar</button><button class="sm" style="flex:none" onclick="if(val('p_sel')&&confirmar('¿Borrar «'+val('p_sel')+'»?'))cmd('/escaleta/borrar',{nombre:val('p_sel')})">🗑</button></div>
+    <div class="row" style="margin-top:8px"><input id="p_nom" placeholder="Nombre (p. ej. Programa 12 · BT20)"><button class="sm pri" style="flex:none" onclick="cmd('/escaleta/guardar',{nombre:val('p_nom')})">Guardar</button></div>
+    <p class="muted">Guarda la escaleta actual con un nombre para reutilizarla como plantilla o repetir un programa.</p>
+    <h2>Importar y exportar (Markdown)</h2>
+    <p class="muted">Pega aquí un programa en Markdown y pulsa «Revisar». «Exportar» pone aquí la escaleta actual en Markdown y la copia al portapapeles.</p>
+    <textarea id="imp_txt" style="min-height:160px;font-size:13px" placeholder="# Programa: …&#10;&#10;## Titular del tema&#10;- presenta: Gatomon&#10;…&#10;&#10;Guion…"></textarea>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm pri" onclick="analizarMD($('imp_txt').value)">📋 Revisar e importar</button>
+      <button class="sm" onclick="exportarMD()">📤 Exportar</button>
+    </div>
+    <div id="imp_prev"></div>
+    </div>
+  </section>
+<section hidden id="pane_help"><p><kbd>Espacio</kbd> Pasar de tema　 <kbd>Esc</kbd> Cerrar panel o retirar contenido</p><p><kbd>Q W E R</kbd> Seleccionar presentador　 <kbd>A</kbd> Auto　 <kbd>T</kbd> Tertulia</p><div id="keys"></div><p>Al escribir se desactivan los atajos. El indicador de micro muestra las voces conectadas en los últimos cinco segundos.</p></section>
+<section hidden id="pane_check"><div id="ensayo"></div></section>
+<section hidden id="pane_rot"><h2>Titular</h2>
+    <div class="row"><input id="r_head" placeholder="Titular"><button class="sm" style="flex:none" onclick="cmd('/headline',{text:val('r_head')})">Poner</button></div>
+    <h2>Barra de «Últimas»</h2>
+    <div class="row"><input id="r_tick" placeholder="Texto de la barra"><button class="sm" style="flex:none" onclick="cmd('/ticker',{text:val('r_tick')})">Poner</button></div>
+    <h2>Carta / imagen</h2>
+    <div class="row"><input id="r_img" placeholder="BT14-001 o https://…"><button class="sm" style="flex:none" onclick="cmd('/pantalla',{img:val('r_img'),title:val('r_imgt')})">En pantalla</button></div>
+    <div class="row" style="margin-top:8px"><input id="r_imgt" placeholder="Texto bajo la carta (opcional)"></div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm pri" onclick="cmd('/carta',{img:val('r_img'),title:val('r_imgt'),seconds:7})">✨ Revelar carta</button>
+      <button class="sm" onclick="cmd('/pantalla',{img:''})">Quitar imagen</button>
+    </div>
+    <h2>Rótulo informativo</h2>
+    <input id="r_info" placeholder="Título (p. ej. Torneo regional Madrid)">
+    <div class="row" style="margin-top:8px"><input id="r_infos" placeholder="Subtítulo (opcional)"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'info',text:val('r_info'),sub:val('r_infos'),seconds:8})">Mostrar</button></div>
+    <h2>Cita destacada</h2>
+    <input id="r_cita" placeholder="Frase">
+    <div class="row" style="margin-top:8px"><input id="r_autor" placeholder="Quién lo dice"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'cita',text:val('r_cita'),autor:val('r_autor'),seconds:8})">Mostrar</button></div>
+    <h2>Fuente</h2>
+    <div class="row"><input id="r_fuente" placeholder="Bandai, Twitter oficial…"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'fuente',text:val('r_fuente')})">Poner</button><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'fuente',text:''})">Quitar</button></div>
+    <h2>Marcador</h2>
+    <div class="row"><input id="r_marc" placeholder="Ana  2 - 1  Luis"><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'marcador',text:val('r_marc')})">Poner</button><button class="sm" style="flex:none" onclick="cmd('/rotulo',{tipo:'marcador',text:''})">Quitar</button></div>
+    <h2>Rótulos en pantalla</h2>
+    <div class="grid2">
+      <button id="ui_on" onclick="cmd('/ui',{show:1})">👁️ Mostrar</button>
+      <button id="ui_off" onclick="cmd('/ui',{show:0})">🚫 Ocultar</button>
+    </div>
+    <h2>Sonido</h2>
+    <div class="grid3">
+      <button class="sm" onclick="cmd('/sonido',{fx:'barrido'})">💨 Barrido</button>
+      <button class="sm" onclick="cmd('/sonido',{fx:'campana'})">🔔 Campana</button>
+      <button class="sm" onclick="cmd('/sonido',{fx:'tic'})">⏱️ Tic</button>
+    </div>
+    <h2>Música</h2>
+    <div class="grid4">
+      <button class="sm" onclick="cmd('/musica',{pista:'sintonia'})">🎺 Sintonía</button>
+      <button class="sm" onclick="cmd('/musica',{pista:'fondo'})">🎵 Fondo</button>
+      <button class="sm" onclick="cmd('/musica',{pista:'cierre'})">🎬 Cierre</button>
+      <button class="sm" onclick="cmd('/musica',{pista:'stop'})">⏹ Parar</button>
+    </div>
+    <label>Volumen de la música</label>
+    <input type="range" min="0" max="100" value="55" onchange="cmd('/musica',{pista:'', vol:this.value/100})" style="padding:0">
+    <h2>Luces del plató</h2>
+    <div class="grid3">
+      <button class="sm" onclick="cmd('/luces',{modo:'normal'})">💡 Normal</button>
+      <button class="sm" onclick="cmd('/luces',{modo:'calma'})">🌙 Calma</button>
+      <button class="sm warn" onclick="cmd('/luces',{modo:'alerta',seconds:8})">🚨 Alerta</button>
+    </div>
+    <h2>Voz sintética</h2>
+    <button class="sm" onclick="cmd('/stop')">⏹ Parar lo que estén diciendo</button>
+  </section>
+<section hidden id="pane_breaking"><h2>Última hora</h2>
+    <div class="row"><input id="r_brk" placeholder="¡Última hora!"><button class="sm warn" style="flex:none" onclick="cmd('/breaking',{text:val('r_brk'),seconds:6})">¡Lanzar!</button></div>
+    </section>
+<section hidden id="pane_partida"><h2>La partida</h2>
+    <div class="row"><select id="pa_sel"></select><button class="sm" style="flex:none" onclick="if(val('pa_sel'))cmd('/partida',{nombre:val('pa_sel')})">Cargar</button></div>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm" data-pm="completa" onclick="cmd('/partida/modo',{m:'completa'})">🖥️ Completa</button>
+      <button class="sm" data-pm="pantalla" onclick="cmd('/partida/modo',{m:'pantalla'})">📺 En plató</button>
+      <button class="sm" data-pm="off" onclick="cmd('/partida/modo',{m:'off'})">✖ Quitar</button>
+    </div>
+    <input type="range" id="pa_pos" min="0" max="240" step="0.5" value="0" style="padding:0;margin-top:12px" oninput="arrastrando=true" onchange="arrastrando=false;cmd('/partida/ir',{t:this.value})">
+    <div class="tiempo"><span id="pa_t">0:00</span><span id="pa_est"></span><span id="pa_d">0:00</span></div>
+    <div class="grid4" style="margin-top:8px">
+      <button onclick="cmd('/partida/saltar',{s:-10})">⏪ 10</button>
+      <button class="pri" id="pa_play" onclick="playPausa()">▶</button>
+      <button onclick="cmd('/partida/saltar',{s:10})">10 ⏩</button>
+      <button id="pa_lenta" onclick="cmd('/partida/lenta',{on: estado && estado.partida && estado.partida.lenta ? 0 : 1})">🐢</button>
+    </div>
+    <button class="warn" style="width:100%;margin-top:8px" onclick="cmd('/partida/repeticion',{s:8})">🔁 ¡Repetición! (8 s a cámara lenta)</button>
+
+    <h2>Pizarra</h2>
+    <div class="pz" id="pz"><div class="hint" id="pz_hint">Pulsa «Congelar y dibujar»: verás el fotograma y podrás dibujar encima con el dedo.</div><canvas id="pz_c" width="1280" height="576"></canvas></div>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm pri" onclick="congelar()">📸 Congelar y dibujar</button>
+      <button class="sm" onclick="cmd('/partida/borrar');limpiarPz()">🧽 Borrar</button>
+      <button class="sm" onclick="cmd('/partida/play');limpiarPz()">▶ Seguir</button>
+    </div>
+    <div class="grid3" style="margin-top:6px" id="pz_tipo">
+      <button class="sm on" data-v="flecha">➡️ Flecha</button><button class="sm" data-v="circulo">⭕ Círculo</button><button class="sm" data-v="libre">✏️ Libre</button>
+    </div>
+    <div class="grid4" style="margin-top:6px" id="pz_col">
+      <button class="sm on" data-v="amarillo" style="color:#ffc928">●</button><button class="sm" data-v="rojo" style="color:#ff3048">●</button><button class="sm" data-v="cian" style="color:#19d3ff">●</button><button class="sm" data-v="blanco">●</button>
+    </div>
+
+    <h2>Momentos clave</h2>
+    <div class="list" id="pa_mom"></div>
+    <input id="pa_mt" style="margin-top:8px" placeholder="Qué pasa (p. ej. ¡Evoluciona a SkullGreymon!)">
+    <div class="row" style="margin-top:8px"><input id="pa_mc" placeholder="Carta (opcional, BT1-023)"><button class="sm pri" style="flex:none" onclick="cmd('/partida/momento/add',{texto:val('pa_mt'),carta:val('pa_mc')});$('pa_mt').value='';$('pa_mc').value=''">📍 Marcar aquí</button></div>
+    <p class="muted">Se apunta en el segundo actual del vídeo. En directo, toca un momento: el vídeo salta ahí (3 s antes) y sale el rótulo.</p>
+
+    <h2>Marcador</h2>
+    <div class="row"><input id="pa_j1" placeholder="Jugador 1"><input id="pa_j2" placeholder="Jugador 2"></div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm pri" onclick="cmd('/partida/marcador',{j1:val('pa_j1')||(mk().j1||''),j2:val('pa_j2')||(mk().j2||''),on:1})">Mostrar marcador</button>
+      <button class="sm" onclick="cmd('/partida/marcador',{on:0})">Ocultar</button>
+    </div>
+    <div class="seg"><button class="sm" onclick="cmd('/partida/marcador',{s1:'-1'})">−</button><b id="mk1">Seg. J1: 5</b><button class="sm" onclick="cmd('/partida/marcador',{s1:'+1'})">＋</button></div>
+    <div class="seg"><button class="sm" onclick="cmd('/partida/marcador',{s2:'-1'})">−</button><b id="mk2">Seg. J2: 5</b><button class="sm" onclick="cmd('/partida/marcador',{s2:'+1'})">＋</button></div>
+    <div class="seg"><button class="sm" onclick="cmd('/partida/marcador',{turno:'-1'})">−</button><b id="mkt">Turno 1</b><button class="sm" onclick="cmd('/partida/marcador',{turno:'+1'})">＋</button></div>
+
+    <h2>Presentadores en pequeño</h2>
+    <div class="grid3" id="pa_pip">
+      <button class="sm" data-v="arriba_izq">↖</button><button class="sm" data-v="arriba_der">↗</button><button class="sm" data-v="off">Sin ventana</button>
+      <button class="sm" data-v="abajo_izq">↙</button><button class="sm" data-v="abajo_der">↘</button>
+    </div>
+    <label>Volumen del vídeo</label>
+    <input type="range" min="0" max="100" value="60" id="pa_vol" onchange="cmd('/partida/volumen',{v:this.value})" style="padding:0">
+
+    <h2>El mazo</h2>
+    <div class="row"><select id="mz_sel"></select><button class="sm" style="flex:none" onclick="if(val('mz_sel'))cmd('/mazo',{nombre:val('mz_sel')})">Cargar</button></div>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm" data-mm="completa" onclick="cmd('/mazo/modo',{m:'completa'})">🖥️ Completa</button>
+      <button class="sm" data-mm="pantalla" onclick="cmd('/mazo/modo',{m:'pantalla'})">📺 En plató</button>
+      <button class="sm" data-mm="off" onclick="cmd('/mazo/modo',{m:'off'})">✖ Quitar</button>
+    </div>
+    <p class="muted" id="mz_info"></p>
+    <div class="cartas" id="mz_cartas"></div>
+    <div id="mz_jug"></div>
+    <p class="muted">Toca una carta para resaltarla y revelarla en grande; otra vez para quitar el resalte. 🎬 = tiene una jugada marcada en la partida.</p>
+    <details style="margin-top:10px" id="mz_nuevo"><summary class="muted" style="font-size:14px">➕ Añadir un mazo (pegar la lista)</summary>
+      <input id="mz_nom" style="margin-top:8px" placeholder="Nombre del mazo (p. ej. Azul Veemon)">
+      <textarea id="mz_txt" style="margin-top:8px;min-height:140px;font-size:13px" placeholder="// DigimonCard.io Deck List&#10;4 Armadillomon BT1-027&#10;…"></textarea>
+      <button class="sm pri" style="width:100%;margin-top:8px" onclick="if(val('mz_nom')&&val('mz_txt'))cmd('/mazo/guardar',{nombre:val('mz_nom'),texto:$('mz_txt').value})">Guardar y mostrar</button>
+      <button class="sm" style="width:100%;margin-top:6px" onclick="if(val('mz_sel')&&confirmar('¿Borrar el mazo «'+val('mz_sel')+'»?'))cmd('/mazo/borrar',{nombre:val('mz_sel')})">🗑 Borrar el mazo seleccionado</button>
+    </details>
+  </section>
+<section hidden id="pane_carta"><p>Abre el tema de Carta de la semana en la escaleta. Elige la parte que quieres destacar.</p><div class="grid2"><button onclick="cmd('/carta_semana/resaltar',{parte:'datos'})">datos</button><button onclick="cmd('/carta_semana/resaltar',{parte:'efecto'})">efecto</button><button onclick="cmd('/carta_semana/resaltar',{parte:'heredado'})">heredado</button><button onclick="cmd('/carta_semana/resaltar',{parte:''})">Quitar resalte</button></div></section>
+<section hidden id="pane_torneo"><h2>Torneo · Top 8</h2>
+    <input id="t_tit" placeholder="Título (p. ej. Regional Madrid)">
+    <input id="t_sub" placeholder="Subtítulo · jugadores y fecha"><label>Un puesto por línea · puesto | jugador | mazo | colores | carta opcional</label><textarea maxlength="2000" id="t_txt" style="margin-top:8px;min-height:110px;font-size:13px" placeholder="1 | Ana | Imperialdramon | rojo/azul | BT14-001&#10;2 | Luis | Beelzemon | morado&#10;…"></textarea>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm pri" onclick="cmd('/torneo/mostrar',{titulo:val('t_tit'),subtitulo:val('t_sub'),texto:$('t_txt').value})">🏆 Mostrar</button>
+      <select id="t_res" onchange="cmd('/torneo/resaltar',{puesto:this.value})"><option value="0">Resaltar…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+      <button class="sm" onclick="cmd('/torneo/ocultar')">Quitar</button>
+    </div>
+    <div id="ranks"></div></section>
+<section hidden id="pane_pregunta"><div id="asked"></div><button class="pri" onclick="cmd('/pregunta/mostrar')">Mostrar primera</button><h2>Preguntas del chat <span id="nq" class="muted"></span></h2>
+    <div class="list" id="pregs"></div>
+    <p class="muted">Llegan con <b>!pregunta texto</b> en el chat (SAMMI). Tócala para sacarla en pantalla.</p>
+    <div class="grid2">
+      <button class="sm pri" onclick="cmd('/pregunta/siguiente')">⏭ Siguiente pregunta</button>
+      <button class="sm" onclick="cmd('/pregunta/ocultar')">Quitar de pantalla</button>
+    </div>
+    </section>
+<section hidden id="pane_encuesta"><h2>Encuesta</h2>
+    <div id="enc_live"></div>
+    <input id="e_q" placeholder="Pregunta (p. ej. ¿Qué carta banearán?)">
+    <input id="e_o" style="margin-top:8px" placeholder="Opciones separadas por | (Rapidmon|Omnimon|BT14-001)">
+    <div class="row" style="margin-top:8px"><input id="e_s" type="number" min="0" max="900" value="60" style="max-width:90px"><span class="muted" style="align-self:center">segundos (0 = sin límite)</span></div>
+    <div class="grid3" style="margin-top:8px">
+      <button class="sm pri" onclick="startPoll()">📊 Lanzar</button>
+      <button class="sm" onclick="cmd('/encuesta/fin')">🏁 Resultado</button>
+      <button class="sm" onclick="cmd('/encuesta/ocultar')">Quitar</button>
+    </div>
+    <p class="muted">El chat vota con <b>!1</b>, <b>!2</b>, <b>!3</b>… (SAMMI), o SAMMI manda los totales de una encuesta de Twitch.</p>
+    </section>
+<section hidden id="pane_publico"><label>Público <span class="muted">(delante de la mesa; solo se ve en estos momentos)</span></label>
+    <div class="grid2">
+      <button class="sm" onclick="cmd('/publico/celebrar')">🎉 ¡Que celebren!</button>
+      <button class="sm" onclick="if(confirmar('Se va todo el público de la grada.'))cmd('/publico/vaciar')">🧹 Vaciar grada</button>
+    </div>
+    <label>Luces del plató <span class="muted">(cambian solas con cada sección)</span></label>
+    <div class="grid3" style="grid-template-columns:repeat(4,1fr)">
+      <button class="sm" onclick="cmd('/luces',{seccion:''})">🔵 Noticias</button>
+      <button class="sm" onclick="cmd('/luces',{seccion:'partida'})">🟢 Partida</button>
+      <button class="sm" onclick="cmd('/luces',{seccion:'carta'})">🟡 Carta</button>
+      <button class="sm" onclick="cmd('/luces',{seccion:'ultima'})">🔴 Última hora</button>
+    </div>
+    <h2>Público y regidor</h2>
+    <div class="grid3">
+      <button class="sm" onclick="cmd('/publico/reaccion',{tipo:'aplauso'})">👏 Aplauso</button>
+      <button class="sm" onclick="cmd('/publico/reaccion',{tipo:'risa'})">😂 Risas</button>
+      <button class="sm" onclick="cmd('/regidor')">🦊 Regidor da paso</button>
+    </div>
+  <div class="grid2"><button onclick="cam('publico')">Plano público</button><button onclick="cam('estudio')">Plano estudio</button></div></section>
+<section hidden id="pane_emision"><div id="emision">
+    <h2>Emisión</h2>
+    <button class="pri" style="width:100%;margin-bottom:8px" onclick="if(confirmar('Empieza la apertura del programa.'))cmd('/apertura',{cuenta:5, subtitulo: val('r_apsub')})">🎬 APERTURA (cuenta 5 + presentación de los Digimon)</button>
+    <input id="r_apsub" style="margin-bottom:8px" placeholder="Subtítulo de la apertura (opcional, p. ej. Programa 12 · Especial BT-25)">
+    <div class="grid3">
+      <button class="sm" onclick="cmd('/cabecera',{cuenta:5})">▶ Solo cabecera (cuenta 5)</button>
+      <button class="sm" onclick="cmd('/cabecera',{cuenta:0})">▶ Cabecera sin cuenta</button>
+      <button class="sm" onclick="cmd('/cortinilla',{texto:''})">💫 Cortinilla</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm" id="b_pausa" onclick="cmd('/pausa',{on: estado && estado.pausa ? 0 : 1})">⏸ Volvemos enseguida</button>
+      <button class="sm warn" onclick="if(confirmar('Empiezan los créditos finales.'))cmd('/cierre',{creditos: val('r_cred'), segundos: 32})">🎬 Créditos finales</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <button class="sm" id="b_limpia" onclick="cmd('/salida_limpia',{on: estado && estado.salida_limpia ? 0 : 1})">🎞️ Salida limpia (grabar)</button>
+      <button class="sm" onclick="cmd('/clip')">✂️ Guardar clip</button>
+    </div>
+    <input id="r_cred" style="margin-top:8px" placeholder="Créditos extra, separados por | (p. ej. Realización: Renji|Gracias a la comunidad)">
+    </div>
+    </section></div><div class="modal" id="modal"><div class="box">
+  <h2 id="m_title" style="margin-top:0">Editar tema</h2>
+  <label>Titular</label><input id="f_titulo" maxlength="140">
+  <label>Barra de «Últimas»</label><input id="f_ticker" maxlength="400">
+  <div class="row">
+    <div><label>Presenta</label><select id="f_quien"></select></div>
+    <div><label>Plano</label><select id="f_plano">
+      <option value="">Automático</option><option value="close">Primer plano</option><option value="side">Lateral</option>
+      <option value="two">Dos presentadores</option><option value="push">Acercamiento lento</option><option value="wide">General</option><option value="travelling">Travelling</option><option value="crane">Grúa</option><option value="auto">Sigue a quien habla</option>
+      <option value="tertulia">Tertulia (hombros y reacciones)</option><option value="cenital">Cenital</option><option value="orbita">Órbita</option><option value="contrapicado">Contrapicado</option><option value="hombro">Por encima del hombro</option><option value="publico">Público</option><option value="estudio">Estudio entero</option>
+    </select></div>
+  </div>
+  <label>Sección</label>
+  <select id="f_sec" onchange="verSec()"><option value="">📰 Noticias (normal)</option><option value="partida">🎮 Partida comentada</option><option value="carta">🃏 Carta de la semana</option><option value="torneo">🏆 Torneo · Top 8</option><option value="pregunta">💬 Pregunta del chat</option><option value="encuesta">📊 Encuesta en directo</option></select>
+  <div id="f_secp" class="row" style="display:none;margin-top:6px">
+    <select id="f_partida"></select><select id="f_mazo"></select>
+  </div>
+  <textarea id="f_extra" maxlength="2000" style="display:none;min-height:110px;font-size:13px;margin-top:6px"></textarea>
+  <p class="muted" id="f_sech"></p>
+  <label>Carta o imagen (código como BT14-001, o enlace https)</label>
+  <div class="row"><input id="f_img" maxlength="300" placeholder="BT14-001" oninput="prevImg()"><img id="f_prev" style="flex:none;height:64px;display:none;border-radius:4px"></div>
+  <label class="chk"><input type="checkbox" id="f_rev"> Revelar la carta a pantalla completa al entrar</label>
+  <label>Gesto de quien presenta al empezar</label>
+  <select id="f_gesto"><option value="">Ninguno</option><option value="especial">Especial (lupa, espada…)</option><option value="senalar">Señalar</option><option value="pensar">Pensar</option><option value="celebrar">Celebrar</option></select>
+  <label>Guion (sale en el teleprompter de los invitados)</label>
+  <div class="grid4" style="margin-bottom:6px">
+    <button class="sm" type="button" onclick="insertarCmd('video')">🎬 Vídeo YT</button>
+    <button class="sm" type="button" onclick="insertarCmd('imagen')">🖼️ Imagen</button>
+    <button class="sm" type="button" onclick="insertarCmd('carta')">🃏 Carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('gatocarta')">🐾 Gatomon · carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('dracocarta')">🐉 Dracomon · carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('duftcarta')">⚔️ Duftmon · carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('gatchcarta')">🔍 Gatchmon · carta</button>
+    <button class="sm" type="button" onclick="insertarCmd('rotulo')">📰 Rótulo</button>
+    <button class="sm" type="button" onclick="insertarCmd('camara')">🎥 Cámara</button>
+    <button class="sm" type="button" onclick="insertarCmd('emocion')">😮 Emoción</button>
+    <button class="sm" type="button" onclick="insertarCmd('sonido')">🔔 Sonido</button>
+    <button class="sm" type="button" onclick="insertarCmd('quitar')">✖ Quitar</button>
+    <button class="sm" type="button" onclick="insertarCmd('apertura')">🎬 Apertura</button>
+    <button class="sm" type="button" onclick="insertarCmd('creditos')">🏁 Créditos</button>
+    <button class="sm" type="button" onclick="insertarCmd('resaltar')">✨ Resaltar</button>
+  </div>
+  <textarea id="f_notas" maxlength="4000" style="min-height:160px" oninput="ayudaGuion()"></textarea>
+  <p class="muted" id="f_guion">Las órdenes entre corchetes se lanzan solas: las que pones al principio, nada más entrar el tema; las del medio, cuando quien lee llega a ellas en el teleprompter. Un vídeo de YouTube se descarga en el PC en cuanto guardas el tema.</p>
+  <label class="chk"><input type="checkbox" id="f_uh"> Lanzar como «Última hora»</label>
+  <div class="grid3" style="margin-top:14px">
+    <button class="sm" onclick="mover(-1)">▲ Subir</button>
+    <button class="sm" onclick="mover(1)">▼ Bajar</button>
+    <button class="sm warn" onclick="borrar()">🗑 Borrar</button>
+  </div>
+  <div class="grid2" style="margin-top:10px">
+    <button onclick="cerrar()">Cancelar</button>
+    <button class="pri" onclick="guardar()">Guardar</button>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+<iframe id="vdo" class="vdo" allow="autoplay"></iframe>
+
+<script>
+const Q = new URLSearchParams(location.search);
+const ROOM = Q.get("room") || "", PASS = Q.get("password") || "";
+const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
+const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
+const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
+const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", push:"Acercamiento", wide:"General", travelling:"Travelling", crane:"Grúa", auto:"Sigue voz",
+  cenital:"Cenital", orbita:"Órbita", contrapicado:"Contrapicado", hombro:"Hombro", tertulia:"Tertulia", publico:"Público", estudio:"Estudio" };
+const SECCIONES = { "": "📰 Noticias", partida: "🎮 Partida comentada", carta: "🃏 Carta de la semana", torneo: "🏆 Torneo · Top 8", pregunta: "💬 Pregunta del chat", encuesta: "📊 Encuesta" };
+const SEC_COLOR = { partida: "#3dff8a", carta: "#ffc928", torneo: "#b56cff", pregunta: "#19d3ff", encuesta: "#ff3fb4" };
+const EMOTES = [["sorpresa","😮","Sorpresa"],["emocion","🤩","Emoción"],["risa","😂","Risa"],["enfado","😠","Enfado"],
+  ["pena","😢","Pena"],["saludo","👋","Saludo"],["asentir","👍","Sí"],["negar","🙅","No"]];
+let estado = null, lastRx = 0, editIdx = -1, pintado = "";
+const GATO_CARTA = [["leer", "Recoger y leer"], ["camara", "Mirar a cámara"], ["dejar", "Devolver"]];
+const GESTOS = [["senalar","👉 Señalar"],["pensar","🤔 Pensar"],["celebrar","🙌 Celebrar"],["especial","⭐ Especial"]];
+const inicio = Date.now();
+const FROM = Q.get("from") || "realizador";
+// Modo invitado: solo escaleta y rótulos (sin cámaras ni emociones de otros)
+const MODO_INV = Q.get("modo") === "invitado";
+// Dentro de la página del invitado se integra sin cabecera propia
+if (Q.get("embed") === "1") document.documentElement.classList.add("embed");
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const val = id => $(id).value.trim();
+// Código de carta (BT14-001) o enlace https → dirección de la imagen para la vista previa
+function imgURL(v) {
+  v = String(v || "").trim();
+  if (/^[A-Za-z]{1,5}\d{0,2}-\d{2,3}(_P\d+)?$/.test(v)) return `https://world.digimoncard.com/images/cardlist/card/${v.toUpperCase()}.png`;
+  return /^https:\/\//.test(v) ? v : "";
+}
+function sufijo(txt) { let h = 7; for (const c of txt) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); }
+function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("show"), 1400); }
+
+function entrar() {
+  const p = new URLSearchParams(location.search);p.delete("password"); p.set("room", val("s_room")); if (val("s_pass")) p.set("password", val("s_pass"));
+  location.search = p.toString();
+}
+
+// Envía una orden al directo: viaja por VDO.Ninja hasta el puente del PC y de ahí a Godot
+function cmd(path, p = {}) {
+  if(!ROOM) return toast("Falta la sala");
+  if(path==="/pregunta/borrar" && !confirmar("¿Descartar esta pregunta?"))return;
+  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: FROM, t: Date.now() } } }, new URL(VDO).origin);
+  if (navigator.vibrate) navigator.vibrate(25);
+  if (path !== "/estado") toast("Enviado ✓");
+}
+function cam(shot, who = "") { cmd("/camera", { shot, who }); }
+
+function lineup() { return (estado && estado.lineup && estado.lineup.length) ? estado.lineup : Object.keys(NAMES); }
+
+function pintarEnsayo() {
+  const e = estado.ensayo, el = $("ensayo"); if (!el) return;
+  if (!e || !e.avisos) { el.innerHTML = ""; return; }
+  if (!e.avisos.length) { el.innerHTML = `✅ Ensayo de las ${esc(e.hora)}: todo en orden (${e.temas} temas).`; return; }
+  el.innerHTML = `<b>Ensayo de las ${esc(e.hora)}</b> · ${e.avisos.length} avisos` + e.avisos.map(a =>
+    `<div style="padding:6px 8px;margin-top:4px;border-radius:8px;background:${a.nivel === "error" ? "#4a1020" : "#3a3010"};cursor:${a.tema >= 0 ? "pointer" : "default"}"
+      ${a.tema >= 0 ? `onclick="editar(${a.tema})"` : ""}>${a.nivel === "error" ? "⛔" : "⚠️"} ${a.tema >= 0 ? `<b>Tema ${a.tema + 1}:</b> ` : ""}${esc(a.texto)}</div>`).join("");
+}
+// ---- Editor de temas ----
+function editar(i) {
+  if (!estado) return toast("Esperando al directo…");
+  dismiss(); editIdx = i;
+  const it = i >= 0 ? estado.escaleta[i] : { titulo:"", ticker:"", quien:"", plano:"", notas:"", ultima_hora:false, imagen:"", revelar:false, gesto:"", seccion:"", partida:"", mazo:"" };
+  $("m_title").textContent = i >= 0 ? `Editar tema ${i + 1}` : "Nuevo tema";
+  $("f_quien").innerHTML = `<option value="">Nadie en concreto</option>` + Object.keys(NAMES).map(id => `<option value="${id}">${NAMES[id]}</option>`).join("");
+  $("f_titulo").value = it.titulo; $("f_ticker").value = it.ticker; $("f_quien").value = it.quien;
+  $("f_plano").value = it.plano; $("f_notas").value = it.notas; $("f_uh").checked = !!it.ultima_hora;
+  $("f_img").value = it.imagen || ""; $("f_rev").checked = !!it.revelar; $("f_gesto").value = it.gesto || ""; prevImg(); ayudaGuion();
+  const pa = (estado.partida && estado.partida.partidas) || [], mz = (estado.mazo && estado.mazo.mazos) || [];
+  $("f_partida").innerHTML = `<option value="">(partida en pantalla)</option>` + pa.map(n => `<option>${esc(n)}</option>`).join("");
+  $("f_mazo").innerHTML = `<option value="">(sin mazo)</option>` + mz.map(n => `<option>${esc(n)}</option>`).join("");
+  $("f_sec").value = it.seccion || ""; $("f_partida").value = it.partida || ""; $("f_mazo").value = it.mazo || ""; $("f_extra").value = it.extra || ""; verSec();
+  $("modal").classList.add("act");
+}
+function verSec() {
+  const s = $("f_sec").value;
+  $("f_secp").style.display = s === "partida" ? "flex" : "none";
+  $("f_extra").style.display = s === "torneo" || s === "encuesta" ? "block" : "none";
+  $("f_extra").placeholder = s === "torneo" ? "Regional Madrid · 64 jugadores\n1 | Ana | Imperialdramon | rojo/azul | BT14-001\n2 | Luis | Beelzemon | morado\n3 | …"
+    : "¿Qué color domina el formato? | Rojo | Azul | Morado | 60";
+  $("f_sech").textContent = s === "partida" ? "Al entrar: transición de sección y la partida a pantalla completa con marcador. Elige partida y mazo (opcional)."
+    : s === "torneo" ? "Al entrar: transición y la tabla del Top 8. Una línea por puesto: «puesto | jugador | mazo | colores | carta (opcional)». Una línea sin número sirve de subtítulo."
+    : s === "pregunta" ? "Al entrar: transición y la primera pregunta de la cola del chat (!pregunta …). Desde Rótulos pasas a la siguiente."
+    : s === "encuesta" ? "Al entrar: se abre la encuesta. Formato: «Pregunta | opción 1 | opción 2 | … | segundos». El chat vota con !1, !2… y al acabar el tiempo sale la ganadora."
+    : s === "carta" ? "Al entrar: el presentador del tema coge la carta y la lee, transición y la ficha grande de la carta del campo «Carta o imagen» (p. ej. BT14-001) con sus datos. En el guion puedes poner [resaltar efecto], [resaltar heredado] o [resaltar datos]."
+    : "Los temas seguidos de la misma sección comparten estilo; al cambiar de sección sale una transición propia.";
+}
+function prevImg() { const u = imgURL(val("f_img")); $("f_prev").style.display = u ? "block" : "none"; if (u) $("f_prev").src = u; }
+function confirmar(msg){return window.confirm(msg)}
+function cargarPrograma() { if (!val("p_sel")) return; if (confirmar("Se sustituirá la escaleta actual.")) cmd("/escaleta/cargar", { nombre: val("p_sel") }); }
+function cerrar() { $("modal").classList.remove("act"); }
+// Cada cambio viaja suelto (cambiar, añadir, borrar, mover) para que varios puedan editar a la vez
+function guardar() {
+  const item = { titulo: val("f_titulo"), ticker: val("f_ticker"), quien: $("f_quien").value, plano: $("f_plano").value,
+    notas: $("f_notas").value, ultima_hora: $("f_uh").checked, imagen: val("f_img"), revelar: $("f_rev").checked, gesto: $("f_gesto").value,
+    seccion: $("f_sec").value, partida: $("f_partida").value, mazo: $("f_mazo").value, extra: $("f_extra").value };
+  if (editIdx >= 0) cmd("/escaleta/item", { index: editIdx, item }); else cmd("/escaleta/add", { item });
+  cerrar();
+}
+function mover(d) {
+  if (editIdx < 0) return;
+  cmd("/escaleta/move", { index: editIdx, dir: d }); cerrar();
+}
+function borrar() {
+  if (editIdx < 0) return cerrar();
+  if(!confirmar("¿Borrar este tema?"))return; cmd("/escaleta/del", { index: editIdx }); cerrar();
+}
+
+
+// ---- Partida y mazo ----
+let arrastrando = false, rxPartida = 0, rxFirma = "", pzTipo = "flecha", pzCol = "amarillo";
+const mk = () => (estado && estado.partida && estado.partida.marcador) || {};
+const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function posActual() {
+  const pa = estado && estado.partida; if (!pa) return 0;
+  let p = pa.pos || 0;
+  if (pa.play) p += (Date.now() - rxPartida) / 1000 * (pa.lenta ? 0.5 : 1);
+  return Math.min(p, pa.dur || p);
+}
+function playPausa() { const pa = estado && estado.partida; if (pa && pa.play) cmd("/partida/pausa", { on: 1 }); else { cmd("/partida/play"); limpiarPz(); } }
+function pintarPartida() {
+  const pa = estado.partida || {}, mz = estado.mazo || {};
+  const sel = $("pa_sel"), l = pa.partidas || [];
+  if (sel.dataset.v !== l.join()) { sel.dataset.v = l.join(); sel.innerHTML = l.length ? l.map(n => `<option>${esc(n)}</option>`).join("") : `<option value="">(no hay partidas preparadas)</option>`; }
+  if (pa.nombre) sel.value = pa.nombre;
+  document.querySelectorAll("[data-pm]").forEach(b => b.classList.toggle("on", b.dataset.pm === (pa.modo || "off") && !!pa.nombre));
+  $("pa_pos").max = pa.dur || 1;
+  $("pa_d").textContent = mmss(pa.dur);
+  $("pa_play").textContent = pa.play ? "⏸" : "▶";
+  $("pa_lenta").classList.toggle("on", !!pa.lenta);
+  $("pa_est").textContent = !pa.nombre ? "sin partida" : pa.repeticion ? "🔁 repetición" : pa.lenta ? "🐢 cámara lenta" : pa.play ? "▶ reproduciendo" : "⏸ en pausa";
+  const ms = pa.momentos || [];
+  $("pa_mom").innerHTML = ms.map((m, i) => `
+    <div class="item"><div class="num" style="width:44px;border-radius:8px">${mmss(m.t)}</div>
+      <div class="txt" onclick="cmd('/partida/momento',{i:${i}})"><b style="white-space:normal">${esc(m.texto)}</b>${m.carta ? `<small>🃏 ${esc(m.carta)}</small>` : ""}</div>
+      <button class="sm ed" onclick="if(confirmar('¿Borrar este momento?'))cmd('/partida/momento/del',{i:${i}})">🗑</button></div>`).join("") || `<p class="muted">Aún no hay momentos marcados.</p>`;
+  const k = mk();
+  $("mk1").textContent = `${k.j1 || "J1"}: ${k.s1 ?? 5} seg.`; $("mk2").textContent = `${k.j2 || "J2"}: ${k.s2 ?? 5} seg.`; $("mkt").textContent = `Turno ${k.turno ?? 1}`;
+  if (document.activeElement !== $("pa_j1")) $("pa_j1").placeholder = k.j1 || "Jugador 1";
+  if (document.activeElement !== $("pa_j2")) $("pa_j2").placeholder = k.j2 || "Jugador 2";
+  document.querySelectorAll("#pa_pip button").forEach(b => b.classList.toggle("on", b.dataset.v === pa.pip));
+  if (document.activeElement !== $("pa_vol")) $("pa_vol").value = pa.volumen ?? 60;
+  // Mazo
+  const ms2 = $("mz_sel"), l2 = mz.mazos || [];
+  if (ms2.dataset.v !== l2.join()) { ms2.dataset.v = l2.join(); ms2.innerHTML = l2.length ? l2.map(n => `<option>${esc(n)}</option>`).join("") : `<option value="">(ningún mazo guardado)</option>`; }
+  if (mz.nombre) ms2.value = mz.nombre;
+  document.querySelectorAll("[data-mm]").forEach(b => b.classList.toggle("on", b.dataset.mm === (mz.modo || "off") && !!mz.nombre));
+  $("mz_info").textContent = mz.nombre ? `${mz.nombre.replace(/_/g, " ")} · ${mz.total} cartas${mz.cargando ? " · consultando datos de " + mz.cargando + " cartas…" : ""}` : "No hay mazo cargado.";
+  const conJugada = {}; ms.forEach((m, i) => { if (m.carta) conJugada[m.carta.toUpperCase()] = i; });
+  const cs = mz.cartas || [];
+  const firma = cs.map(c => c.codigo + c.n).join() + "|" + mz.clave + "|" + Object.keys(conJugada).join();
+  if ($("mz_cartas").dataset.v !== firma) {
+    $("mz_cartas").dataset.v = firma;
+    $("mz_cartas").innerHTML = cs.map(c => `<div class="${c.codigo === mz.clave ? "on" : ""}" data-card="${esc(c.codigo)}" onclick="cmd('/mazo/clave',{codigo:this.dataset.card})">
+      <img loading="lazy" src="${esc(imgURL(c.codigo))}" alt="${esc(c.nombre)}"><b>×${c.n}</b>${conJugada[c.codigo] !== undefined ? "<i>🎬</i>" : ""}</div>`).join("");
+  }
+  const j = mz.clave && conJugada[mz.clave] !== undefined ? conJugada[mz.clave] : -1;
+  $("mz_jug").innerHTML = j >= 0 ? `<button class="pri" style="width:100%;margin-top:8px" onclick="cmd('/partida',{modo:'completa'});cmd('/partida/momento',{i:${j}})">🎬 Ver la jugada de ${esc((cs.find(c => c.codigo === mz.clave) || {}).nombre || mz.clave)} (${mmss(ms[j].t)})</button>` : "";
+}
+setInterval(() => {
+  if (!estado || !estado.partida || arrastrando) return;
+  const p = posActual(); $("pa_pos").value = p; $("pa_t").textContent = mmss(p);
+}, 400);
+
+// Pizarra: se dibuja aquí y se manda al directo al levantar el dedo
+const pzc = $("pz_c"), pzx = pzc.getContext("2d");
+let trazo = null;
+function limpiarPz() { pzx.clearRect(0, 0, 1280, 576); }
+function congelar() { cmd("/partida/pausa", { on: 1 }); setTimeout(() => cmd("/partida/foto"), 350); toast("Pidiendo el fotograma…"); }
+function pzPunto(e) {
+  const r = pzc.getBoundingClientRect(), t = e.touches ? e.touches[0] || e.changedTouches[0] : e;
+  return [Math.min(1, Math.max(0, (t.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (t.clientY - r.top) / r.height))];
+}
+function pzDibujar(pts, tipo, col) {
+  pzx.strokeStyle = { amarillo:"#ffc928", rojo:"#ff3048", cian:"#19d3ff", blanco:"#fff" }[col]; pzx.lineWidth = 10; pzx.lineCap = "round"; pzx.lineJoin = "round";
+  pzx.beginPath();
+  const P = p => [p[0] * 1280, p[1] * 576];
+  if (tipo === "circulo") { const [cx, cy] = P(pts[0]), [ex, ey] = P(pts[pts.length - 1]); pzx.arc(cx, cy, Math.max(12, Math.hypot(ex - cx, ey - cy)), 0, Math.PI * 2); }
+  else if (tipo === "flecha") { const [ax, ay] = P(pts[0]), [bx, by] = P(pts[pts.length - 1]); pzx.moveTo(ax, ay); pzx.lineTo(bx, by);
+    const an = Math.atan2(by - ay, bx - ax); pzx.moveTo(bx, by); pzx.lineTo(bx - 34 * Math.cos(an - .55), by - 34 * Math.sin(an - .55)); pzx.moveTo(bx, by); pzx.lineTo(bx - 34 * Math.cos(an + .55), by - 34 * Math.sin(an + .55)); }
+  else pts.forEach((p, i) => { const [x, y] = P(p); i ? pzx.lineTo(x, y) : pzx.moveTo(x, y); });
+  pzx.stroke();
+}
+function pzInicio(e) { e.preventDefault(); trazo = [pzPunto(e)]; }
+function pzMover(e) { if (!trazo) return; e.preventDefault(); const p = pzPunto(e), u = trazo[trazo.length - 1]; if (Math.hypot(p[0] - u[0], p[1] - u[1]) > 0.008) trazo.push(p); }
+function pzFin(e) {
+  if (!trazo) return; e.preventDefault();
+  let pts = trazo; trazo = null;
+  if (pts.length < 2) pts = [pts[0], [pts[0][0] + 0.03, pts[0][1]]];
+  if (pts.length > 80) { const k = pts.length / 80; pts = Array.from({ length: 80 }, (_, i) => pts[Math.floor(i * k)]).concat([pts[pts.length - 1]]); }
+  pzDibujar(pts, pzTipo, pzCol);
+  cmd("/partida/trazo", { tipo: pzTipo, c: pzCol, p: pts.map(p => p[0].toFixed(3) + "," + p[1].toFixed(3)).join(";") });
+}
+["touchstart", "mousedown"].forEach(ev => pzc.addEventListener(ev, pzInicio, { passive: false }));
+["touchmove", "mousemove"].forEach(ev => pzc.addEventListener(ev, pzMover, { passive: false }));
+["touchend", "mouseup", "mouseleave"].forEach(ev => pzc.addEventListener(ev, pzFin, { passive: false }));
+function grupo(id, cb) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener("click", () => { document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle("on", x === b)); cb(b.dataset.v); })); }
+grupo("pz_tipo", v => pzTipo = v);
+grupo("pz_col", v => pzCol = v);
+document.querySelectorAll("#pa_pip button").forEach(b => b.addEventListener("click", () => cmd("/partida/pip", { pos: b.dataset.v })));
+
+// Órdenes del guion: se insertan donde esté el cursor
+function insertarCmd(c) {
+  if (["gatocarta","dracocarta","duftcarta","gatchcarta"].includes(c)) {
+    const accion = prompt("Acción de " + (c === "gatocarta" ? "Gatomon" : c === "gatchcarta" ? "Gatchmon" : c === "duftcarta" ? "Duftmon" : "Dracomon") + " (leer, camara o dejar)", "leer");
+    if (accion === null) return;
+    const k = accion.trim().toLowerCase().replace("á","a");
+    if (!GATO_CARTA.some(([a]) => a === k)) return toast("Elige leer, camara o dejar");
+    c += "_" + k;
+  }
+  const ej = c.startsWith("gatchcarta_") ? "[gatchcarta " + c.slice(11) + "]" : c.startsWith("duftcarta_") ? "[duftcarta " + c.slice(10) + "]" : c.startsWith("dracocarta_") ? "[dracocarta " + c.slice(11) + "]" : c.startsWith("gatocarta_") ? "[gatocarta " + c.slice(10) + "]" : { video: "[video https://www.youtube.com/watch?v=…]", imagen: "[imagen BT14-001]", carta: "[carta BT14-001]", rotulo: "[rotulo Título | subtítulo]",
+    camara: "[camara close]", emocion: "[emocion sorpresa]", sonido: "[sonido campana]", quitar: "[quitar]",
+    apertura: "[apertura 5 Programa 12]", creditos: "[creditos Realización: Renji]", resaltar: "[resaltar efecto]" }[c];
+  const t = $("f_notas"), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
+  const antes = t.value.slice(0, a), sep = antes && !/\s$/.test(antes) ? " " : "";
+  t.value = antes + sep + ej + " " + t.value.slice(b);
+  const ini = a + sep.length + ej.indexOf(" ") + 1, fin = a + sep.length + ej.length - 1;
+  t.focus(); if (c !== "quitar") t.setSelectionRange(ini, fin);
+  if (c === "apertura" || c === "creditos") toast("Ponlo al principio del guion: se lanza al entrar el tema");
+  ayudaGuion();
+}
+// Avisa del estado de los vídeos de YouTube del guion (se preparan en el PC)
+function ayudaGuion() {
+  const t = $("f_notas").value, vs = [...t.matchAll(/\[video\s+(\S+)/gi)].map(m => m[1]);
+  const est = (estado && estado.videos) || {};
+  const id = u => (u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/) || [])[1];
+  const txt = vs.map(u => { const i = id(u); if (!i) return "⚠️ Ese enlace no es de YouTube"; const e = est[i]; return e === "listo" ? "✅ Vídeo listo" : e === "preparando" ? "⏳ Preparando vídeo en el PC…" : e === "error" ? "❌ No se pudo descargar el vídeo" : e === "en cola" ? "⏳ Vídeo en cola" : "Se descargará al guardar"; });
+  $("f_guion").innerHTML = (txt.length ? "<b>" + txt.join(" · ") + "</b><br>" : "") + "Las órdenes entre corchetes se lanzan solas: las del principio, nada más entrar el tema; las del medio, cuando quien lee llega a ellas en el teleprompter.";
+}
+
+
+// ---- Programas en Markdown: pegar para importar y exportar ----
+const PLANOS_MD = { "primer plano": "close", "primerplano": "close", close: "close", lateral: "side", side: "side", dos: "two", "dos presentadores": "two", two: "two",
+  acercamiento: "push", "acercamiento lento": "push", push: "push", general: "wide", wide: "wide", travelling: "travelling", grua: "crane", "grúa": "crane", crane: "crane",
+  cenital: "cenital", orbita: "orbita", "órbita": "orbita", contrapicado: "contrapicado", publico: "publico", "público": "publico", estudio: "estudio", hombro: "hombro", "por encima del hombro": "hombro", tertulia: "tertulia",
+  auto: "auto", automatico: "", "automático": "", "sigue voz": "auto", "sigue a quien habla": "auto" };
+const PLANOS_ES = { close: "primer plano", side: "lateral", two: "dos", push: "acercamiento", wide: "general", travelling: "travelling", crane: "grúa", auto: "sigue a quien habla",
+  cenital: "cenital", orbita: "órbita", contrapicado: "contrapicado", hombro: "hombro", tertulia: "tertulia", publico: "público", estudio: "estudio" };
+const GESTOS_MD = { senalar: "senalar", "señalar": "senalar", pensar: "pensar", celebrar: "celebrar", especial: "especial" };
+const SI = v => /^(s[ií]|yes|true|1|x)$/i.test(String(v).trim());
+let importado = null;
+function quienDe(v) {
+  v = String(v || "").trim().toLowerCase();
+  return Object.keys(NAMES).find(k => k === v || NAMES[k].toLowerCase() === v) || "";
+}
+function analizarMD(txt) {
+  txt = String(txt || "").replace(/\r/g, "");
+  let titulo = "", items = [], it = null, enCampos = false;
+  const cerrar = () => { if (it) { it.notas = it.notas.replace(/^\n+|\n+$/g, "").slice(0, 4000); items.push(it); } };
+  for (const linea of txt.split("\n")) {
+    let m;
+    if ((m = linea.match(/^#\s+(?:Programa\s*:\s*)?(.+)$/i)) && !linea.startsWith("##")) { if (!titulo) titulo = m[1].trim(); continue; }
+    if ((m = linea.match(/^##\s+(?:Tema\s*\d*\s*[:.\-–]\s*)?(.+)$/i))) {
+      cerrar();
+      it = { titulo: m[1].trim().slice(0, 140), ticker: "", quien: "", plano: "", notas: "", ultima_hora: false, imagen: "", revelar: false, gesto: "", seccion: "", partida: "", mazo: "" };
+      enCampos = true; continue;
+    }
+    if (!it) continue;
+    if (enCampos && (m = linea.match(/^\s*[-*]\s*([^:]{2,30}):\s*(.*)$/))) {
+      const k = m[1].trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), v = m[2].trim();
+      if (["presenta", "quien", "presentador"].includes(k)) it.quien = quienDe(v);
+      else if (k === "plano" || k === "camara") it.plano = PLANOS_MD[v.toLowerCase()] ?? "";
+      else if (["barra", "ticker", "ultimas"].includes(k)) it.ticker = v.slice(0, 400);
+      else if (["imagen", "carta"].includes(k)) it.imagen = v.slice(0, 300);
+      else if (k === "revelar") it.revelar = SI(v);
+      else if (k === "seccion") { const sv = v.toLowerCase(); it.seccion = /partida/.test(sv) ? "partida" : /carta/.test(sv) ? "carta" : /torneo|top/.test(sv) ? "torneo" : /pregunta/.test(sv) ? "pregunta" : /encuesta/.test(sv) ? "encuesta" : ""; }
+      else if (k === "datos" || k === "extra") it.extra = (it.extra ? it.extra + "\n" : "") + v.slice(0, 2000);
+      else if (k === "partida") it.partida = v.slice(0, 40);
+      else if (k === "mazo") it.mazo = v.slice(0, 40);
+      else if (k === "gesto") it.gesto = GESTOS_MD[v.toLowerCase()] || "";
+      else if (["ultima hora", "ultima_hora", "urgente"].includes(k)) it.ultima_hora = SI(v);
+      else { enCampos = false; it.notas += linea + "\n"; }
+      continue;
+    }
+    if (enCampos && !linea.trim()) continue;
+    enCampos = false;
+    it.notas += linea + "\n";
+  }
+  cerrar();
+  importado = { titulo, items };
+  const pv = $("imp_prev");
+  if (!items.length) { pv.innerHTML = `<p class="muted" style="color:#ff8a8a">No he encontrado temas. Cada tema empieza con una línea «## Título».</p>`; return; }
+  const vids = items.reduce((n, x) => n + (x.notas.match(/\[video\s/gi) || []).length, 0);
+  pv.innerHTML = `<div class="onair" style="margin-top:10px"><span class="k" style="background:#2bd46a;color:#05210f">LISTO PARA CARGAR</span>
+    <div class="t" style="font-size:16px">${esc(titulo || "Programa sin título")}</div>
+    <div class="s">${items.length} temas${vids ? ` · ${vids} vídeo(s) de YouTube (se descargan en el PC al cargarlo)` : ""}</div>
+    <ol style="margin:8px 0 0 18px;padding:0;font-size:13px;color:#cfe2ff">${items.map(x => `<li>${esc(x.titulo)}${x.quien ? ` <small style="color:#9fb3dc">· ${esc(NAMES[x.quien])}</small>` : ""}</li>`).join("")}</ol>
+    <label class="chk"><input type="checkbox" id="imp_guardar" checked> Guardar también como programa «${esc((titulo || "importado").slice(0, 40))}»</label>
+    <div class="grid2" style="margin-top:10px">
+      <button class="sm warn" onclick="cargarImportado(false)">Sustituir la escaleta</button>
+      <button class="sm" onclick="cargarImportado(true)">Añadir al final</button>
+    </div></div>`;
+}
+function cargarImportado(anadir) {
+  if (!importado || !estado) return toast("Esperando al directo…");
+  if (!anadir && (estado.escaleta || []).length && !confirmar("Se sustituirá la escaleta actual.")) return;
+  const items = anadir ? (estado.escaleta || []).concat(importado.items) : importado.items;
+  cmd("/escaleta/set", { items });
+  if ($("imp_guardar") && $("imp_guardar").checked) setTimeout(() => cmd("/escaleta/guardar", { nombre: (importado.titulo || "importado").slice(0, 40) }), 800);
+  $("imp_prev").innerHTML = `<p class="muted" style="color:#2bd46a">✅ Cargado: ${importado.items.length} temas.</p>`;
+  $("imp_txt").value = ""; importado = null;
+}
+function exportarMD() {
+  if (!estado) return toast("Esperando al directo…");
+  const nom = val("p_nom") || "DIGI·NOTICIAS " + new Date().toLocaleDateString("es-ES");
+  let md = `# Programa: ${nom}\n`;
+  for (const x of estado.escaleta || []) {
+    md += `\n## ${x.titulo || "(sin titular)"}\n`;
+    if (x.quien) md += `- presenta: ${NAMES[x.quien] || x.quien}\n`;
+    if (x.plano) md += `- plano: ${PLANOS_ES[x.plano] || x.plano}\n`;
+    if (x.ticker) md += `- barra: ${x.ticker}\n`;
+    if (x.imagen) md += `- imagen: ${x.imagen}\n`;
+    if (x.revelar) md += `- revelar: sí\n`;
+    if (x.seccion) md += `- sección: ${SECCIONES[x.seccion].replace(/^\S+\s/, "")}\n`;
+    if (x.extra) for (const l of x.extra.split("\n")) if (l.trim()) md += `- datos: ${l.trim()}\n`;
+    if (x.partida) md += `- partida: ${x.partida}\n`;
+    if (x.mazo) md += `- mazo: ${x.mazo}\n`;
+    if (x.gesto) md += `- gesto: ${x.gesto}\n`;
+    if (x.ultima_hora) md += `- última hora: sí\n`;
+    if (x.notas) md += `\n${x.notas.trim()}\n`;
+  }
+  $("imp_txt").value = md;
+  $("imp_prev").innerHTML = "";
+  const ok = () => toast("Copiado al portapapeles ✓"), mal = () => { $("imp_txt").select(); toast("Selecciona y copia el texto"); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(md).then(ok, mal); else mal();
+}
+
+// ---- Conexión ----
+function estadoConexion() {
+  const c = $("conn"), ok = Date.now() - lastRx < 10000;
+  c.className = "conn " + (ok ? "ok" : "bad");
+  c.querySelector("span").textContent = ok ? "en directo" : (lastRx ? "sin señal del puente" : "conectando…");
+  const lento = !ok && Date.now() - inicio > 12000;
+  $("ayuda").style.display = lento ? "block" : "none";
+  $("vdo").classList.toggle("ver", lento);
+}
+
+
+const names={partida:"Partida comentada",carta:"Carta de la semana",torneo:"Torneo · Top 8",pregunta:"Pregunta del chat",encuesta:"Encuesta",publico:"Público y luces",emision:"Apertura y créditos"}
+const titles={...names,check:"Ensayo general",files:"Programas",help:"Atajos de teclado",rot:"Rótulos y audio",breaking:"Última hora"}
+const shots=["wide","close","side","two","push","crane","travelling","cenital","orbita","hombro","contrapicado","estudio"]
+const paths=["M2 5h20v14H2z M5 16l5-6 4 4 3-3 3 5","M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6 M8 10a4 4 0 1 0 8 0a4 4 0 1 0-8 0M6 20q6-10 12 0","M4 20V4h10l5 8h-4v5h-5v3","M3 9a4 4 0 1 0 8 0a4 4 0 1 0-8 0M13 9a4 4 0 1 0 8 0a4 4 0 1 0-8 0M1 20q6-11 12 0m-2 0q6-11 12 0","M2 2l8 8m-7 0h7V3m12 19-8-8m0 7v-7h7","M2 16L20 4v7M8 12l-3 9h6zM17 11h6v4h-6z","M2 12h20m-6-6 6 6-6 6M8 6l-6 6 6 6","M12 1v22M1 12h22M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0","M1 12a11 6 0 1 0 22 0a11 6 0 1 0-22 0M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0","M2 21q4-14 12 0M4 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 5h7v10h-7z","M3 20L12 3l9 17zM12 10v11","M2 5h20v13H2zM7 21h10"]
+let who="gatomon",drag=-1,until=0,pollKey="",queueKey=""
+function dismiss(){$("drawer").hidden=true;document.querySelectorAll("footer button").forEach(b=>b.classList.remove("on"))}
+function openPanel(k){
+ const pane=$("pane_"+k)
+ if(!pane.hidden&&!$("drawer").hidden)return dismiss()
+ $("drawer").hidden=false
+ $("drawer").scrollTop=0
+ document.querySelectorAll("#drawer section").forEach(p=>p.hidden=p!==pane)
+ $("panelName").textContent=titles[k]
+ document.querySelectorAll("footer button").forEach(b=>b.classList.toggle("on",b.dataset.tab===k))
+}
+function ensayar(){dismiss();openPanel("check");if(estado?.ensayo?.avisos)pintarEnsayo();else $("ensayo").textContent="Esperando revisión…";cmd("/ensayo")}
+function startPoll(){
+ const opts=val("e_o").split("|").map(x=>x.trim())
+ if(!val("e_q")||opts.length<2||opts.length>4||opts.includes("")||!$("e_s").checkValidity())return toast("Escribe una pregunta y de dos a cuatro opciones")
+ cmd("/encuesta",{pregunta:val("e_q"),opciones:opts.join("|"),segundos:val("e_s")})
+}
+function clearAir(){
+ const s=estado||{}
+ if(s.torneo?.visible)cmd("/torneo/ocultar")
+ if(s.pregunta_actual?.texto)cmd("/pregunta/ocultar")
+ if(s.encuesta?.opciones)cmd("/encuesta/ocultar")
+ if(s.video?.id||s.video?.pendiente)cmd("/video/off")
+ for(const k of ["partida","mazo"])if(s[k]?.modo&&s[k].modo!=="off")cmd("/"+k+"/modo",{m:"off"})
+ for(const tipo of ["fuente","marcador"])if(s[tipo])cmd("/rotulo",{tipo,text:""})
+ cmd("/pantalla",{img:""})
+}
+$("sections").innerHTML=Object.entries(names).map(([k,v])=>'<button data-tab="'+k+'">'+v+'</button>').join("")
+$("sections").onclick=e=>{if(e.target.dataset.tab)openPanel(e.target.dataset.tab)}
+$("shots").innerHTML=shots.map((k,i)=>'<button data-shot="'+k+'"><svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+({close:"Corto",contrapicado:"Contrapic."}[k]||PLANOS[k])+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+'</button>').join("")
+$("keys").textContent=shots.slice(0,9).map((s,i)=>(i+1)+" · "+PLANOS[s]).join("   /   ")
+$("shots").onclick=e=>{const b=e.target.closest("button");if(b)selectShot(b.dataset.shot)}
+function selectShot(k){cam(k,["close","side","two","push","contrapicado","hombro"].includes(k)?who:"")}
+function choose(id){
+ if(!id)return
+ who=id
+ $("people").innerHTML=lineup().slice(0,4).map((p,i)=>'<button data-i="'+i+'" class="'+(p===who?"on":"")+'"><span style="color:'+(COLORS[p]||"#fff")+'">'+"QWER"[i]+(estado?.voz?.includes(p)?" ●":"")+'</span>'+esc(NAMES[p]||p)+'</button>').join("")
+ $("acting").textContent="Emociones · "+(NAMES[who]||who)
+}
+$("people").onclick=e=>{const b=e.target.closest("button");if(b)choose(lineup()[b.dataset.i])}
+for(const [list,target,path] of [[EMOTES,"actions","emote"],[GESTOS,"actions","gesto"],[GATO_CARTA,"read","gesto"]]){
+ for(const [k,l,n] of list){
+  const b=document.createElement("button")
+  b.textContent=n?l+" "+n:l
+  b.onclick=()=>cmd("/"+path,path==="emote"?{who,e:k}:{who,g:(target==="read"?"carta_":"")+k})
+  $(target).append(b)
+ }
+}
+choose(who)
+document.addEventListener("keydown",e=>{
+ if(e.target.closest("input,textarea,select,[contenteditable=true]")||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+ const k=e.key.toLowerCase()
+ if(k==="escape"){
+  if($("modal").classList.contains("act"))cerrar()
+  else if(!$("drawer").hidden)dismiss()
+  else if(ROOM)clearAir()
+  return
+ }
+ if(!ROOM||$("modal").classList.contains("act"))return
+ if(k===" "){e.preventDefault();cmd("/escaleta/next")}
+ else if(/^[1-9]$/.test(k))selectShot(shots[Number(k)-1])
+ else if("qwer".includes(k))choose(lineup()["qwer".indexOf(k)])
+ else if(k==="a"||k==="t")cam(k==="a"?"auto":"tertulia")
+ else if(k==="?")openPanel("help")
+})
+function tick(){
+ $("clock").textContent=new Date().toLocaleTimeString("es-ES",{hour12:false})
+ const en=estado?.encuesta
+ $("clockPoll").textContent=en?.opciones?"Encuesta · "+(en.fin?"Resultado":until?mmss(Math.ceil((until-Date.now())/1000)):"Sin límite"):""
+}
+setInterval(tick,250);tick()
+function pintar(){
+ if(!estado)return
+ pintarEnsayo()
+ const items=estado.escaleta||[],cur=estado.current??-1,it=items[cur],en=estado.encuesta||{},q=estado.pregunta_actual||{},tr=estado.torneo||{}
+ const screen=[estado.pausa&&"Pausa",tr.visible&&"Top 8",q.texto&&"Pregunta",en.opciones&&"Encuesta",estado.video?.id&&"Vídeo",estado.imagen&&"Imagen",...["partida","mazo"].filter(k=>estado[k]?.modo&&estado[k].modo!=="off")].filter(Boolean)
+ const section=names[estado.seccion||it?.seccion]||"Noticias"
+ $("status").textContent=[section,...screen.filter(x=>!section.toLowerCase().includes(x.toLowerCase()))].join(" · ")
+ $("liveShot").textContent=(PLANOS[estado.shot]||"")+(estado.shot_who?" · "+(NAMES[estado.shot_who]||estado.shot_who):"")
+ if($("fallback"))$("fallback").textContent=$("liveShot").textContent||section
+ $("mic").textContent="MIC  "+((estado.voz||[]).map(x=>NAMES[x]||x).join(" · ")||"—")
+ $("now").textContent=it?.titulo||"En espera"
+ $("by").textContent=[NAMES[it?.quien],it?.ticker||estado.headline].filter(Boolean).join(" · ")
+ if($("cue").textContent!==(it?.notas||"Sin guion"))$("cue").textContent=it?.notas||"Sin guion"
+ $("next").textContent=items[cur+1]?.titulo||"Fin de la escaleta"
+ $("count").textContent=items.length
+ const signature=JSON.stringify([cur,items])
+ if(signature!==queueKey&&drag<0){
+  queueKey=signature
+  $("queue").innerHTML=items.map((x,i)=>'<div class="item '+(cur===i?"cur":"")+'" draggable="true"><span class="index">'+(cur===i?"●":String(i+1).padStart(2,"0"))+'</span><div class="txt"><b>'+esc(x.titulo||"Sin titular")+'</b><small style="color:'+(SEC_COLOR[x.seccion]||"#afc8ee")+'">'+esc(SECCIONES[x.seccion]||SECCIONES[""])+'</small><small> · '+esc(NAMES[x.quien]||PLANOS[x.plano]||"Auto")+'</small></div><button class="ed" title="Editar tema">✎</button></div>').join("")||"Escaleta vacía"
+  Array.from($("queue").children).forEach((row,i)=>{
+   row.querySelector(".txt").onclick=()=>cmd("/escaleta/go",{index:i})
+   row.querySelector(".ed").onclick=()=>editar(i)
+   row.ondragstart=e=>{drag=i;e.dataTransfer.setData("text/plain",String(i))}
+   row.ondragover=e=>{if(drag>=0){e.preventDefault();row.classList.add("drop")}}
+   row.ondragleave=()=>row.classList.remove("drop")
+   row.ondragend=()=>{drag=-1;document.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"));pintar()}
+   row.ondrop=e=>{
+    e.preventDefault()
+    if(drag<0||signature!==JSON.stringify([estado.current??-1,estado.escaleta]))return
+    const dir=Math.sign(i-drag)
+    for(let j=drag;j!==i;j+=dir)cmd("/escaleta/move",{index:j,dir})
+   }
+  })
+  $("queue").querySelector(".cur")?.scrollIntoView({block:"nearest"})
+ }
+ choose(lineup().includes(who)?who:lineup()[0])
+ for(const k of ["auto","tertulia"])$(k).classList.toggle("on",estado.camera===k)
+ document.querySelectorAll("[data-shot]").forEach(b=>b.classList.toggle("on",b.dataset.shot===estado.shot))
+ $("asked").textContent=q.texto?"En antena · @"+q.usuario+" — "+q.texto:""
+ $("ranks").innerHTML=tr.visible?(tr.top||[]).map((r,i)=>'<button class="'+(r.puesto==tr.resaltado?"on":"")+'" data-place="'+Number(r.puesto)+'">'+esc(r.puesto)+" · "+esc(r.jugador)+" / "+esc(r.mazo)+'</button>').join(""):""
+ $("ranks").onclick=e=>{if(e.target.dataset.place)cmd("/torneo/resaltar",{puesto:Number(e.target.dataset.place)})}
+ $("t_res").value=tr.resaltado||0
+ const key=JSON.stringify([en.pregunta,en.fin,en.quedan])
+ if(key!==pollKey){until=en.quedan>0?Date.now()+1000*en.quedan:0;pollKey=key}
+ tick()
+
+  const sel = $("p_sel"), lista = (estado.escaletas || []);
+  if (sel.dataset.v !== lista.join()) { sel.dataset.v = lista.join(); sel.innerHTML = lista.length ? lista.map(n => `<option>${esc(n)}</option>`).join("") : `<option value="">(ninguno guardado)</option>`; }
+  $("b_auto").classList.toggle("on", !!estado.auto_emo);
+  $("b_auto").textContent = estado.auto_emo ? "Auto ✓" : "Auto";
+  if ($("b_limpia")) $("b_limpia").classList.toggle("on", !!estado.salida_limpia);
+  if ($("b_pausa")) {
+    $("b_pausa").classList.toggle("on", !!estado.pausa);
+    $("b_pausa").textContent = estado.pausa ? "▶ Quitar pausa" : "⏸ Volvemos enseguida";
+  }
+  pintarPartida();
+  $("ui_on").classList.toggle("on", !!estado.ui); $("ui_off").classList.toggle("on", !estado.ui);
+  if (document.activeElement !== $("r_head")) $("r_head").placeholder = estado.headline || "Titular";
+  if (document.activeElement !== $("r_tick")) $("r_tick").placeholder = estado.ticker || "Texto de la barra";
+  // Chat: preguntas y encuesta
+  const qs = estado.preguntas || [];
+  $("nq").textContent = qs.length ? `(${qs.length})` : "";
+  $("pregs").innerHTML = qs.map(q => `
+    <div class="item"><div class="txt" onclick="cmd('/pregunta/mostrar',{id:${Number(q.id)}})"><b style="white-space:normal">${esc(q.texto)}</b><small>@${esc(q.usuario || "anónimo")} · toca para mostrar</small></div>
+    <button class="sm ed" onclick="cmd('/pregunta/borrar',{id:${Number(q.id)}})">🗑</button></div>`).join("") || `<p class="muted">No hay preguntas en cola.</p>`;
+  if (en.opciones) {
+    const tot = en.votos.reduce((a, b) => a + b, 0) || 0;
+    $("enc_live").innerHTML = `<div class="onair" style="margin-bottom:10px"><span class="k" style="background:#9146ff">${en.fin ? "RESULTADO" : "EN DIRECTO"}</span>
+      <div class="t" style="font-size:16px">${esc(en.pregunta)}</div>${en.opciones.map((o, i) => {
+        const pc = tot ? Math.round(en.votos[i] * 100 / tot) : 0;
+        return `<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><div style="flex:1;background:#0f1f45;border-radius:6px;overflow:hidden"><div style="width:100%;background:linear-gradient(to right,#6741c8 ${pc}%,transparent ${pc}%);padding:6px 8px;overflow-wrap:anywhere">${i + 1}. ${esc(o)}</div></div><b style="min-width:6em;text-align:right">${en.votos[i]} · ${pc}%</b></div>`;
+      }).join("")}</div>`;
+  } else $("enc_live").innerHTML = "";
+}
+
+if(!ROOM){$("setup").style.display="flex"}
+else if(MODO_INV){location.replace("realizador.html"+location.search)}
+else{
+  $("console").hidden=false;
+  const view=Q.get("view");
+  if(view){
+    const frame=document.createElement("iframe");
+    frame.title="Señal de programa";frame.allow="autoplay; fullscreen";
+    frame.src=VDO+"?"+new URLSearchParams({view,room:ROOM,...(PASS?{password:PASS}:{}),cleanoutput:1,autostart:1,muted:1});
+    $("screen").replaceChildren(frame);
+  }
+  const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
+  // Entra en la sala solo con canal de datos (sin micro ni cámara)
+  $("vdo").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent("rz" + sufijo(ROOM) + Math.random().toString(36).slice(2, 7))}&label=realizador&datamode&autostart`;
+  window.addEventListener("message", e => {
+    if (e.origin !== new URL(VDO).origin || e.source !== $("vdo").contentWindow || !e.data) return;
+    const d = e.data.dataReceived;
+    if (d && d.digifoto) {
+      $("pz").style.backgroundImage = `url(data:image/jpeg;base64,${d.digifoto})`; $("pz_hint").style.display = "none"; limpiarPz();
+    }
+    if (d && d.digiestado) {
+      lastRx = Date.now(); estadoConexion();
+      const txt = JSON.stringify(d.digiestado);
+      // El puente repite el último estado cada 4 s: solo reiniciamos el reloj si la posición cambió de verdad
+      const pp = d.digiestado.partida;
+      if (pp) { const f = pp.pos + "|" + pp.play + "|" + pp.lenta; if (f !== rxFirma) { rxFirma = f; rxPartida = Date.now(); } }
+      if (txt !== pintado) { pintado = txt; estado = d.digiestado; pintar(); }   // solo redibuja si cambió algo
+    }
+  });
+  // Pide el estado hasta recibirlo
+  setInterval(() => { if (Date.now() - lastRx > 6000) cmd("/estado"); estadoConexion(); }, 3000);
+}
+</script>
+</body>
+</html>
