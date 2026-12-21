@@ -123,10 +123,18 @@
   <button onclick="entrar()">Entrar</button>
 </div>
 
+<style>
+#prog{margin-bottom:10px}
+#prog_btn{width:100%;margin-bottom:6px}
+#prog_vid{position:relative;width:100%;aspect-ratio:16/9;background:#020817;border-radius:10px;overflow:hidden}
+#prog_vid:empty{display:none}
+#prog_vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+</style>
 <div id="ayuda">No llega señal del directo. Comprueba que el <b>puente</b> está abierto con la misma sala (recárgalo si lo abriste antes de la actualización). Si abajo aparece un botón de VDO.Ninja, tócalo.</div>
 <div id="app" style="display:none">
   <!-- ESCALETA -->
   <section id="t_esc" class="act">
+    <div id="prog"><button id="prog_btn" onclick="verPrograma(!progOn)">📺 Ocultar programa</button><div id="prog_vid"></div></div>
     <div class="onair" id="onair"></div><div id="directo"></div>
     <div class="nav">
       <button onclick="cmd('/escaleta/prev')">◀ Anterior</button>
@@ -432,6 +440,20 @@ function imgURL(v) {
 function sufijo(txt) { let h = 7; for (const c of txt) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36).slice(0, 6); }
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("show"), 1400); }
 
+// Señal de programa: la cámara virtual de OBS que se comparte en la sala como «programa»
+let progOn = true;
+try { progOn = localStorage.getItem("verPrograma") !== "0"; } catch (e) {}
+function verPrograma(on) {
+  progOn = on;
+  try { localStorage.setItem("verPrograma", on ? "1" : "0"); } catch (e) {}
+  $("prog_btn").textContent = on ? "📺 Ocultar programa" : "📺 Ver programa";
+  const box = $("prog_vid");
+  if (!on || !ROOM) { box.replaceChildren(); return; }
+  const f = document.createElement("iframe");
+  f.title = "Señal de programa"; f.allow = "autoplay; fullscreen";
+  f.src = VDO + "?" + new URLSearchParams({ view: Q.get("view") || "programa", room: ROOM, ...(PASS ? { password: PASS } : {}), cleanoutput: 1, autostart: 1, muted: 1 });
+  box.replaceChildren(f);
+}
 function entrar() {
   const p = new URLSearchParams(); p.set("room", val("s_room")); if (val("s_pass")) p.set("password", val("s_pass"));
   location.search = p.toString();
@@ -753,6 +775,8 @@ if (!ROOM) {
   });
   const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
   // Entra en la sala solo con canal de datos (sin micro ni cámara)
+  if (Q.get("embed")) $("prog").style.display = "none";   // dentro de la página del invitado no hace falta
+  else verPrograma(progOn);
   $("vdo").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent("rz" + sufijo(ROOM) + Math.random().toString(36).slice(2, 7))}&label=realizador&datamode&autostart`;
   window.addEventListener("message", e => {
     if (e.source !== $("vdo").contentWindow || !e.data) return;
