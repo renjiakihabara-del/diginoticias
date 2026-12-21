@@ -810,7 +810,7 @@ if(!ROOM){$("setup").style.display="flex"}
 else if(MODO_INV){location.replace("realizador.html"+location.search)}
 else{
   $("console").hidden=false;
-  const view=Q.get("view")||"programa";   // la cámara virtual de OBS compartida como «programa»
+  const view=Q.get("view")||("programa_"+sufijo(ROOM));   // la cámara virtual de OBS compartida como «programa»
   if(view){
     const frame=document.createElement("iframe");
     frame.title="Señal de programa";frame.allow="autoplay; fullscreen";

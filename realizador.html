@@ -451,7 +451,7 @@ function verPrograma(on) {
   if (!on || !ROOM) { box.replaceChildren(); return; }
   const f = document.createElement("iframe");
   f.title = "Señal de programa"; f.allow = "autoplay; fullscreen";
-  f.src = VDO + "?" + new URLSearchParams({ view: Q.get("view") || "programa", room: ROOM, ...(PASS ? { password: PASS } : {}), cleanoutput: 1, autostart: 1, muted: 1 });
+  f.src = VDO + "?" + new URLSearchParams({ view: Q.get("view") || ("programa_" + sufijo(ROOM)), room: ROOM, ...(PASS ? { password: PASS } : {}), cleanoutput: 1, autostart: 1, muted: 1 });
   box.replaceChildren(f);
 }
 function entrar() {

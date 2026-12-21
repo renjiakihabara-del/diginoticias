@@ -84,7 +84,7 @@ function makeLinks() {
   const programa = `${VDO}?room=${encodeURIComponent(room)}${pw}&push=${encodeURIComponent("programa_" + sufijo(room))}&label=programa&videodevice=OBS_Virtual_Camera&audiodevice=0&noaudio&novideo&autostart&width=1280&height=720&maxframerate=30&maxvideobitrate=1500`;
   html += `</ul><p><b>Para que los invitados vean el programa</b> (ábrelo en Chrome en este PC con la <b>Cámara virtual</b> de OBS iniciada): <code>${programa}</code></p><ul>`;
   const realiz = guestBase.replace(/invitado\.html$/, "realizador.html") + `?room=${encodeURIComponent(room)}${pw}`;
-  html += `</ul><p><b>Para ti (realizador, desde el móvil)</b>: <code>${realiz}</code></p><p><b>Para ti (consola de realización en el PC)</b>: <code>${realiz.replace("realizador.html", "realizador_pc.html")}&view=programa</code></p><ul>`;
+  html += `</ul><p><b>Para ti (realizador, desde el móvil)</b>: <code>${realiz}</code></p><p><b>Para ti (consola de realización en el PC)</b>: <code>${realiz.replace("realizador.html", "realizador_pc.html")}</code></p><ul>`;
   const me = location.href.split("?")[0] + `?room=${encodeURIComponent(room)}${pw ? "&password=" + encodeURIComponent(pass) : ""}`;
   html += `</ul><p><b>Para OBS</b> (y para abrir el puente): <code>${me}</code></p><button onclick="location.href='${me}'">Abrir puente ahora</button>`;
   document.getElementById("links").innerHTML = html;
