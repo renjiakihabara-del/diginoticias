@@ -91,14 +91,14 @@ const temas = (() => {
   }
   const examples={
     lanzamiento:"📅 Resaltar fila",sobre:"🎁 Mostrar carta",camara:"🎥 Cámara",emocion:"😮 Emoción",rotulo:"📰 Rótulo",imagen:"🖼️ Imagen",sonido:"🔔 Sonido",quitar:"✕ Quitar",
-    video:"🎬 Vídeo",ultimahora:"🚨 Última hora",titular:"📰 Titular",programa:"# Programa",espera:"⏳ Espera",apertura:"🎬 Apertura",
+    video:"🎬 Vídeo",ultimahora:"🚨 Última hora",titular:"📰 Titular",programa:"# Programa",espera:"⏳ Espera",minijuego:"🎮 Minijuego",apertura:"🎬 Apertura",
     carta:"🃏 Carta",pregunta:"💬 Pregunta",encuesta:"🗳️ Encuesta",resultado:"🏁 Resultado",creditos:"🏁 Créditos",resaltar:"✨ Resaltar",
     tier:"📊 Colocar",gatocarta:"🐾 Carta de Gatomon",dracocarta:"🐉 Carta de Dracomon",duftcarta:"⚔️ Carta de Duftmon",gatchcarta:"🔍 Carta de Gatchmon"
   };
   function toolbar(){
     const own={
       lanzamientos:["lanzamiento 2"],sobres:["sobre BT27-103"],presupuesto:["carta BT14-001"],
-      apertura:["programa 12","espera 5:00","apertura 5","titular Texto"],
+      apertura:["programa 12","espera 5:00","minijuego","apertura 5","titular Texto"],
       "":["video enlace","ultimahora Texto"],mazo:["carta BT14-001"],
       carta:["resaltar efecto","resaltar heredado","resaltar datos",({dracomon:"draco",duftmon:"duft",gatchmon:"gatch"}[d.quien]||"gato")+"carta"],
       tierlist:["tier"],pregunta:["pregunta"],encuesta:["encuesta","resultado"],despedida:["creditos Texto | Texto"]
@@ -290,7 +290,7 @@ const temas = (() => {
   };
 
   // Los botones guardan funciones, nunca órdenes interpoladas en HTML.
-  let previous="",actions=[],topic="",gameOn=true;
+  let previous="",actions=[],topic="",gameOn=false;
   air.addEventListener("change",e=>{if(e.target.id==="gameOn")gameOn=e.target.checked});
   function gamePanel(game,send,btn){
     const r=game.ronda||{}, playing=!!game.activo;
