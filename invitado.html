@@ -197,6 +197,7 @@
     </div>
     <div class="aj">🐢<input type="range" id="tp_vel" min="20" max="160" value="60">🐇 &nbsp; A<input type="range" id="tp_tam" min="18" max="40" value="26" style="max-width:90px">A</div>
   </div>
+  <div id="gameScore" hidden style="background:#102957;color:#81e7ff;padding:10px;border-radius:9px;font-weight:700;white-space:nowrap;overflow-x:auto"></div>
   <div class="secp" id="secp"></div>
   <div class="grid" id="grid"></div>
   <div class="navtema" id="navtema">
@@ -345,6 +346,9 @@ function orden(path, p = {}, silencio = false) {
   if (!silencio && navigator.vibrate) navigator.vibrate(25);
 }
 function pintarEscaleta() {
+  const score=document.getElementById("gameScore"), game=escaleta.minijuego;
+  score.hidden=!game?.activo;
+  score.textContent=game?.activo?"Efecto misterioso · "+((game.marcador||[]).map(x=>"@"+x.usuario+" "+x.puntos).join(" · ")||"Sin puntos"):"";
   const items = escaleta.escaleta || [], cur = escaleta.current, it = items[cur];
   document.getElementById("esc").style.display = "block";
   document.getElementById("esc_cur").innerHTML = it
@@ -411,7 +415,7 @@ function pintarSeccion() {
 // ---- Horizontal: dos columnas (se recoloca al girar el móvil) ----
 // A la izquierda va el programa y los botones; el resto (micro, guion…) se queda donde está,
 // porque mover el recuadro del micro lo reconectaría
-const IZQ = ["cabeceraW", "progwrap", "avisoMute", "avisoConexion", "avisoProximo", "secp", "grid", "navtema", "estado"];
+const IZQ = ["cabeceraW", "progwrap", "avisoMute", "avisoConexion", "avisoProximo", "gameScore", "secp", "grid", "navtema", "estado"];
 const huecos = {};
 function colocar() {
   const app = document.getElementById("app");

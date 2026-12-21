@@ -98,3 +98,16 @@ article:has(#directo:not(:empty)) #screen:not(:has(iframe)){display:none}
  #modal .work strong{font-size:22px}
  #modal input,#modal select,#modal textarea{padding:8px}
 }
+
+#directo .gameCheck{display:flex;align-items:center;gap:8px;color:#c6ecff;font-weight:600;cursor:pointer;margin:5px 0}
+#directo #gameOn{width:20px;height:20px;accent-color:#54ddff}
+.gamePanel{background:#07162d;padding:10px;border-radius:10px;margin:9px 0;line-height:1.55;font-size:15px}
+.gameTitle{color:#52dfff;font-size:16px;font-weight:750}
+.gameTitle span{color:#ffda65;margin-left:10px}
+.gameScores{color:#bed3ef;max-height:72px;overflow:auto}
+.gameScores b{color:#fff}
+#directo .gamePanel button{padding:7px 8px;font-size:13px}
+article #directo:has(.gamePanel){max-height:41vh}
+#t_esc #directo:has(.gamePanel){max-height:47dvh}
+
+#directo:has(.gamePanel) button.hot:hover{background:#a3ecff;color:#06162a}

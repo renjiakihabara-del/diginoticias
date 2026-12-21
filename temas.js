@@ -290,7 +290,19 @@ const temas = (() => {
   };
 
   // Los botones guardan funciones, nunca órdenes interpoladas en HTML.
-  let previous="",actions=[],topic="";
+  let previous="",actions=[],topic="",gameOn=true;
+  air.addEventListener("change",e=>{if(e.target.id==="gameOn")gameOn=e.target.checked});
+  function gamePanel(game,send,btn){
+    const r=game.ronda||{}, playing=!!game.activo;
+    const points=rows=>(rows||[]).map(x=>"@"+esc(x.usuario)+" <b>"+Number(x.puntos)+"</b>").join(" · ");
+    const phase=!playing?"Parado":r.fase==="podio"?"Podio":r.fase==="revelar"?"Solución · "+esc(r.solucion)+" · "+esc(r.codigo):r.fase==="jugando"?"En juego · "+Math.ceil(r.quedan||0)+" s":"Preparando carta…";
+    return '<div class="gamePanel"><div class="gameTitle">Efecto misterioso <span>'+phase+'</span></div>'+
+      (r.aciertos?.length&&playing?'<div>Aciertos · '+points(r.aciertos)+'</div>':'')+
+      '<div class="gameScores">Marcador · '+(points(game.marcador)||"Sin puntos")+'</div>'+
+      send(playing?"Parar":"Iniciar","/minijuego",{on:playing?0:1},"hot")+
+      send("Siguiente carta","/minijuego/siguiente")+send("Podio","/minijuego/podio")+
+      btn("Reiniciar marcador",()=>{if(confirm("¿Borrar todos los puntos de la espera?"))cmd("/minijuego/reset")})+'</div>';
+  }
   function directo(){
     const s=estado,x=s.escaleta?.[s.current],k=x?.seccion||"",pa=s.partida||{},t=s.tierlist||{},poll=s.encuesta||{};
     if(!x||MODO_INV){air.innerHTML=quick.innerHTML="";previous="";return}
@@ -316,13 +328,14 @@ const temas = (() => {
     const hideDeck=send("Quitar mazo","/mazo",{modo:"off"});
     switch(k){
       case "apertura":{
-        const absent=s.ausentes||[];
-        h+=people.map(id=>btn((absent.includes(id)?"Falta · ":"✓ ")+NAMES[id],()=>cmd("/presentes",{ausentes:(absent.includes(id)?absent.filter(v=>v!==id):[...absent,id]).join(",")}),absent.includes(id)?"off":"")).join("");
-        h+=`<div class="line">Programa <input type="number" min="0" id="numberAir" value="${Number(s.programa)||0}">${btn("Aplicar",()=>cmd("/programa",{numero:val("numberAir")}))}</div>`;
         if(s.espera?.quedan!=null){
           const seconds=Math.ceil(s.espera.quedan);
           h+=`<b class="timer">${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}</b>`+send("Empezar ya","/espera/fin",{apertura:1},"hot")+send("Quitar espera","/espera/fin",{apertura:0});
-        }else h+='<input id="minutesAir" aria-label="Minutos" type="number" min="1" value="5"> min '+btn("Pantalla de espera",()=>cmd("/espera",{segundos:Math.max(1,+val("minutesAir"))*60}));
+        }else h+=$("waitingGame").innerHTML+'<input id="minutesAir" aria-label="Minutos" type="number" min="1" value="5"> min '+btn("Pantalla de espera",()=>cmd("/espera",{segundos:Math.max(1,+val("minutesAir"))*60,juego:gameOn?1:0}));
+        h+=gamePanel(s.minijuego||{},send,btn);
+        const absent=s.ausentes||[];
+        h+=people.map(id=>btn((absent.includes(id)?"Falta · ":"✓ ")+NAMES[id],()=>cmd("/presentes",{ausentes:(absent.includes(id)?absent.filter(v=>v!==id):[...absent,id]).join(",")}),absent.includes(id)?"off":"")).join("");
+        h+=`<div class="line">Programa <input type="number" min="0" id="numberAir" value="${Number(s.programa)||0}">${btn("Aplicar",()=>cmd("/programa",{numero:val("numberAir")}))}</div>`;
         h+=send("Apertura 3D","/apertura",{cuenta:5})+panel("Titulares","rot","r_head");
         for(const text of tags("titular"))h+=send(text,"/headline",{text});
         break;
@@ -426,6 +439,7 @@ const temas = (() => {
       const number=id===topic&&document.activeElement===$("numberAir")?$("numberAir").value:null;
       air.style.setProperty("--accent",SEC_COLOR[k]||"#4ce2ff");
       air.innerHTML=`<div class="kicker">${esc(SECCIONES[k])}</div>`+h;
+      if($("gameOn"))$("gameOn").checked=gameOn;
       if(minutes&&$("minutesAir"))$("minutesAir").value=minutes;
       if(number!==null&&$("numberAir")){
         $("numberAir").value=number;
