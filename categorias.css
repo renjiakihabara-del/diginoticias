@@ -1,0 +1,30 @@
+.categoria{display:inline-flex;vertical-align:middle;padding:2px 6px;border-radius:5px;color:var(--cat);background:#07162e;border:1px solid color-mix(in srgb,var(--cat) 44%,transparent);font-size:12px;font-weight:700;margin:3px 6px 3px 0;white-space:normal}
+.categoria img{display:block;height:23px;max-width:100px;object-fit:contain}
+#modal .categorias{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#modal .categorias button{color:var(--cat);padding:10px 4px}
+#modal .categorias button[aria-pressed=true]{color:#061329;background:var(--cat)}
+#modal .types{grid-template-columns:repeat(4,minmax(0,1fr))}
+#modal .types button{font-size:15px;min-height:91px}
+#modal .producto{display:grid;grid-template-columns:1.1fr 2fr 1fr 1fr auto;align-items:end;gap:6px;margin-bottom:12px}
+#modal .producto label{font-size:13px}
+#modal .producto input{padding:9px 5px}
+#directo .codigoSobre,.codigoSobre{display:flex;gap:8px;margin:9px 0}
+#directo .codigoSobre input,.codigoSobre input{width:0;min-width:0;flex:1;background:#061328;color:#fff;border:1px solid #65d8ff;border-radius:10px;padding:12px;font-size:22px;text-transform:uppercase}
+#directo .codigoSobre button,.secp .codigoSobre button{background:#54ddff;color:#081825;font-size:18px;padding:12px 18px;min-height:52px}
+.historial{display:flex;gap:6px;flex-wrap:wrap;max-height:100px;overflow:auto}
+.historial span{padding:6px;border-radius:6px;background:#06142a;font-size:14px}
+.historial b{color:#ffcd56}
+#directo .agenda34,.secp .agenda34{display:block;width:98%;text-align:left;padding:9px;grid-column:1/-1}
+#directo .agenda34.hot,.secp .agenda34.hot{background:#ffcf56;color:#04142b}
+header:has(#categoriaActual){flex-wrap:wrap}
+@media(max-width:600px){
+ #modal .categorias,#modal .types{grid-template-columns:1fr 1fr}
+ #modal .types button{min-height:65px;font-size:14px;padding:6px;gap:5px}
+ #modal .producto{grid-template-columns:1fr 1fr;padding:10px;background:#192d49;border-radius:12px}
+ #modal .producto button{grid-column:1/-1}
+ #modal .categorias button{font-size:14px}
+}
+@media(max-width:600px){
+ #modal .producto label:nth-child(2){grid-column:1/-1;grid-row:1}
+ #modal .producto label:nth-child(4){grid-column:1/-1}
+}

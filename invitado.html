@@ -88,6 +88,11 @@
   body.modo-rz .tp { display:none !important; }
   .cabecera { display:flex; align-items:center; gap:10px; }
   .cabecera .tag { flex:none; }
+  @media(max-width:460px){
+    #cabeceraW{gap:6px;flex-wrap:wrap}
+    #cabeceraW .tag{font-size:17px;padding:8px;align-self:center}
+    #cabeceraW button{width:44px;height:44px;font-size:20px}
+  }
   .cabecera button { border:0; border-radius:12px; width:56px; height:52px; font-size:26px; background:#16306b; box-shadow:inset 0 0 0 2px #2a4a8a; color:#fff; touch-action:manipulation; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
   .cabecera button small { font-size:9px; font-weight:800; margin-top:2px; color:#cfe2ff; }
   .cabecera button.mute { background:#e8122d; box-shadow:0 0 14px rgba(232,18,45,.7); }
@@ -141,9 +146,10 @@
   .setup input, .setup select { background:#0f1f45; color:#fff; border:1px solid #2a4a8a; border-radius:8px; padding:12px; font-size:16px; }
   .setup button { background:var(--c); color:var(--navy); border:0; border-radius:8px; padding:14px; font-size:17px; font-weight:800; }
 </style>
+<link rel="stylesheet" href="categorias.css"><script src="categorias.js"></script>
 </head>
 <body>
-<header>
+<header><div id="categoriaActual"></div>
   <div class="logo"><b>DIGI</b>·NOTICIAS</div>
   <div class="live"><div class="dot"></div>EN DIRECTO</div>
 </header>
@@ -357,14 +363,28 @@ function pintarEscaleta() {
 
 
 // ---- Sección en antena: botones propios de la Partida comentada y la Carta de la semana ----
-const SECC = { partida: ["🎮 Partida comentada", "#3dff8a"], carta: ["🃏 Carta de la semana", "#ffc928"],
+const SECC = { lanzamientos:["📅 Próximos lanzamientos","#55dffc"], sobres:["🎁 Apertura de sobres","#ff9c65"], tierlist:["📊 Tierlist","#ff7382"], mazo:["🃏 Análisis de mazo","#ac98ff"], apertura:["🎬 Apertura","#19d3ff"], despedida:["👋 Despedida","#ff84ce"], partida: ["🎮 Partida comentada", "#3dff8a"], carta: ["🃏 Carta de la semana", "#ffc928"],
   torneo: ["🏆 Torneo · Top 8", "#b56cff"], pregunta: ["💬 Pregunta del chat", "#19d3ff"], encuesta: ["📊 Encuesta en directo", "#ff3fb4"] };
 function pintarSeccion() {
   const sp = document.getElementById("secp"), sec = escaleta.seccion || "", pa = escaleta.partida || {};
+  document.getElementById("categoriaActual").innerHTML=categorias.etiqueta(escaleta.categoria||escaleta.escaleta?.[escaleta.current]?.categoria);
   if (!SECC[sec]) { sp.className = "secp"; sp.innerHTML = ""; return; }
   sp.style.setProperty("--sc", SECC[sec][1]);
   let html = `<h3>${SECC[sec][0]}</h3><div class="b">`;
-  if (sec === "partida")
+  if(sec==="sobres"){
+    if(!sp.querySelector(".codigoSobre"))sp.innerHTML=html+'<div style="grid-column:1/-1" id="sobreInv"></div></div>';
+    categorias.sobres(document.getElementById("sobreInv"),escaleta.sobres||{},orden,escH);
+    sp.className="secp on";return;
+  } else if(sec==="lanzamientos"){
+    const l=escaleta.lanzamientos||{};
+    html+=(l.items||[]).map((r,i)=>`<button class="agenda34 ${l.resaltado===i+1?"hot":""}" onclick="orden('/lanzamientos/resaltar',{i:${i+1}})">${escH(r.fecha)} · ${escH(r.producto)}</button>`).join("")+`<button class="w" onclick="orden('/lanzamientos/resaltar',{i:0})">Sin resalte</button>`;
+  } else if (sec === "tierlist") {
+    const t = escaleta.tierlist || {};
+    html += (t.niveles || []).map(r => '<div style="grid-column:1/-1;overflow-wrap:anywhere"><b>' + escH(r) + '</b> · ' + escH((t.items || []).filter(x => x.rango === r).map(x => x.item).join(" · ") || "—") + '</div>').join("");
+  } else if (sec === "mazo") {
+    const m = escaleta.mazo || {};
+    html += '<div style="grid-column:1/-1;overflow-wrap:anywhere">' + escH(m.nombre || "Mazo") + " · " + ({completa:"Pantalla completa", pantalla:"En plató"}[m.modo] || "Oculto") + "</div>";
+  } else if (sec === "partida")
     html += `<button onclick="orden('/partida/saltar',{s:-10})">⏪ 10</button>
       <button onclick="orden(${pa.play ? "'/partida/pausa',{on:1}" : "'/partida/play',{}"})">${pa.play ? "⏸ Pausa" : "▶ Play"}</button>
       <button onclick="orden('/partida/saltar',{s:10})">10 ⏩</button>
@@ -381,7 +401,7 @@ function pintarSeccion() {
     const e = escaleta.encuesta || {};
     html += e.opciones ? `<div style="grid-column:1/-1;font-size:14px;margin-bottom:4px">${escH(e.pregunta || "")} · ${e.fin ? "terminada" : Math.ceil(e.quedan || 0) + " s"}<br>${e.opciones.map((o, i) => `${escH(o)}: <b>${(e.votos || [])[i] || 0}</b>`).join(" · ")}</div>
       <button style="grid-column:span 2" onclick="orden('/encuesta/fin',{})">🏁 Resultado</button><button style="grid-column:span 2" onclick="orden('/encuesta/ocultar',{})">✖ Quitar</button>` : `<div style="grid-column:1/-1">Sin encuesta abierta</div>`;
-  } else
+  } else if (sec === "carta")
     html += [["efecto", "✨ Efecto"], ["heredado", "🧬 Heredado"], ["datos", "📊 Datos"], ["", "✖ Nada"]]
       .map(([k, t]) => `<button onclick="orden('/carta_semana/resaltar',{parte:'${k}'})">${t}</button>`).join("");
   sp.innerHTML = html + "</div>";
@@ -474,7 +494,7 @@ function cambiarOido() {
 // [ultimahora Texto], [quitar]. Las del principio (antes de cualquier texto) las lanza el directo al entrar el tema;
 // las demás se lanzan cuando la línea de lectura pasa por ellas (solo en el móvil de quien está leyendo).
 const RE_CMD = /\[(\w+)\s*([^\]]*)\]/g;
-const ICON = { gatchcarta:"🔍 Carta de Gatchmon", duftcarta:"⚔️ Carta de Duftmon", dracocarta:"🐉 Carta de Dracomon", gatocarta:"🐾 Carta de Gatomon", video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar", apertura:"🎬 Apertura", creditos:"🏁 Créditos", cierre:"🏁 Créditos", resaltar:"✨ Resaltar" };
+const ICON = { gatchcarta:"🔍 Carta de Gatchmon", duftcarta:"⚔️ Carta de Duftmon", dracocarta:"🐉 Carta de Dracomon", gatocarta:"🐾 Carta de Gatomon", video:"🎬 Vídeo", imagen:"🖼️ Imagen", carta:"🃏 Carta", rotulo:"📰 Rótulo", camara:"🎥 Cámara", emocion:"😮 Emoción", sonido:"🔔 Sonido", ultimahora:"🚨 Última hora", quitar:"✖ Quitar", apertura:"🎬 Apertura", espera:"⏳ Espera", programa:"#️⃣ Programa", titular:"📰 Titular", encuesta:"🗳️ Encuesta", resultado:"🏁 Resultado", pregunta:"💬 Pregunta", tier:"📊 Tierlist", sobre:"🎁 Sobre", lanzamiento:"📅 Lanzamiento", creditos:"🏁 Créditos", cierre:"🏁 Créditos", resaltar:"✨ Resaltar" };
 let tpClave = "", tpY = 0, tpDir = 0, tpUlt = 0, tpCmds = [];
 function guionHTML(notas) {
   let html = "", pos = 0, hubo = false, i = 0;
@@ -483,7 +503,9 @@ function guionHTML(notas) {
     const antes = notas.slice(pos, m.index);
     if (antes.trim()) hubo = true;
     html += escH(antes);
-    const c = { cmd: m[1].toLowerCase(), arg: m[2].trim(), inicio: !hubo, hecho: !hubo, id: i++ };
+    const dentro = m[0].slice(1, -1);
+    const c = dentro.includes(";") ? { cmd: "tier", arg: dentro.trim(), inicio: !hubo, hecho: !hubo, id: i++ }
+      : { cmd: m[1].toLowerCase(), arg: m[2].trim(), inicio: !hubo, hecho: !hubo, id: i++ };
     tpCmds.push(c);
     const corto = c.arg.length > 26 ? c.arg.slice(0, 24) + "…" : c.arg;
     html += `<span class="cmd${c.hecho ? " hecho" : ""}" data-i="${c.id}" onclick="tpLanzar(${c.id}, true)">${escH(ICON[c.cmd] || c.cmd)}${c.cmd === "video" || !corto ? "" : " · " + escH(corto)}${c.inicio ? " ✓" : ""}</span>`;
@@ -525,6 +547,15 @@ function tpOrden(c) {
       break;
     }
     case "resaltar": orden("/carta_semana/resaltar", { parte: p[0] || "" }); break;
+    case "tier": { const [it, rg] = a.split(";"); orden("/tierlist/colocar", { item: (it || "").trim(), rango: (rg || "").trim() }); break; }
+    case "espera": { const t = p[0] || "300"; orden("/espera", { segundos: t.includes(":") ? (+t.split(":")[0]) * 60 + (+t.split(":")[1] || 0) : +t || 300 }); break; }
+    case "programa": orden("/programa", { numero: p[0] || "0" }); break;
+    case "titular": orden("/headline", { text: a }); break;
+    case "encuesta": { const ep = a.split("|").map(x => x.trim()).filter(Boolean); if (ep.length >= 3) { let segs = 60; if (/^\d+$/.test(ep[ep.length - 1])) segs = +ep.pop(); orden("/encuesta", { pregunta: ep[0], opciones: ep.slice(1).join("|"), segundos: segs }); } break; }
+    case "resultado": orden("/encuesta/fin"); break;
+    case "pregunta": orden("/pregunta/siguiente"); break;
+    case "sobre": if (p[0]) orden("/sobres/revelar", { carta: p[0] }); break;
+    case "lanzamiento": orden("/lanzamientos/resaltar", { i: p[0] || "0" }); break;
   }
 }
 function tpLanzar(i, manual) {
