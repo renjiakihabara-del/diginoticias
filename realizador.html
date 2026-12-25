@@ -411,6 +411,7 @@
 const Q = new URLSearchParams(location.search);
 const ROOM = Q.get("room") || "", PASS = Q.get("password") || "";
 const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
+const VDO_ORIGIN = new URL(VDO).origin;
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
 const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
 const PLANOS = { "":"Auto", close:"Primer plano", side:"Lateral", two:"Dos", push:"Acercamiento", wide:"General", travelling:"Travelling", crane:"Grúa", auto:"Sigue voz",
@@ -461,7 +462,7 @@ function entrar() {
 
 // Envía una orden al directo: viaja por VDO.Ninja hasta el puente del PC y de ahí a Godot
 function cmd(path, p = {}) {
-  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: FROM, t: Date.now() } } }, "*");
+  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: FROM, t: Date.now() } } }, VDO_ORIGIN);
   if (navigator.vibrate) navigator.vibrate(25);
   if (path !== "/estado") toast("Enviado ✓");
 }
@@ -593,7 +594,7 @@ function pintarPartida() {
   const firma = cs.map(c => c.codigo + c.n).join() + "|" + mz.clave + "|" + Object.keys(conJugada).join();
   if ($("mz_cartas").dataset.v !== firma) {
     $("mz_cartas").dataset.v = firma;
-    $("mz_cartas").innerHTML = cs.map(c => `<div class="${c.codigo === mz.clave ? "on" : ""}" onclick="cmd('/mazo/clave',{codigo:'${esc(c.codigo)}'})">
+    $("mz_cartas").innerHTML = cs.map(c => `<div class="${c.codigo === mz.clave ? "on" : ""}" data-card="${esc(c.codigo)}" onclick="cmd('/mazo/clave',{codigo:this.dataset.card})">
       <img loading="lazy" src="${esc(imgURL(c.codigo))}" alt="${esc(c.nombre)}"><b>×${c.n}</b>${conJugada[c.codigo] !== undefined ? "<i>🎬</i>" : ""}</div>`).join("");
   }
   const j = mz.clave && conJugada[mz.clave] !== undefined ? conJugada[mz.clave] : -1;
@@ -779,7 +780,7 @@ if (!ROOM) {
   else verPrograma(progOn);
   $("vdo").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent("rz" + sufijo(ROOM) + Math.random().toString(36).slice(2, 7))}&label=realizador&datamode&autostart`;
   window.addEventListener("message", e => {
-    if (e.source !== $("vdo").contentWindow || !e.data) return;
+    if (e.origin !== VDO_ORIGIN || e.source !== $("vdo").contentWindow || !e.data) return;
     const d = e.data.dataReceived;
     if (d && d.digifoto) {
       $("pz").style.backgroundImage = `url(data:image/jpeg;base64,${d.digifoto})`; $("pz_hint").style.display = "none"; limpiarPz();

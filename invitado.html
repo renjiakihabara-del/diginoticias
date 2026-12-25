@@ -229,6 +229,7 @@
 const Q = new URLSearchParams(location.search);
 const ROOM = Q.get("room") || "", PASS = Q.get("password") || "", ID = (Q.get("id") || "").toLowerCase();
 const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
+const VDO_ORIGIN = new URL(VDO).origin;
 const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
 const EMOTES = [
   ["sorpresa","😮","Sorpresa"], ["emocion","🤩","Emoción"], ["risa","😂","Risa"], ["enfado","😠","Enfado"],
@@ -267,7 +268,7 @@ if (!ROOM || !ID) {
       if (now < lock) return;
       lock = now + 700;
       // Viaja por la conexión de VDO.Ninja hasta el puente del directo
-      vdo.contentWindow.postMessage({ sendData: { digiemote: { who: ID, e: key, t: now } } }, "*");
+      vdo.contentWindow.postMessage({ sendData: { digiemote: { who: ID, e: key, t: now } } }, VDO_ORIGIN);
       b.classList.add("sent"); setTimeout(() => b.classList.remove("sent"), 600);
       if (navigator.vibrate) navigator.vibrate(30);
       estado.textContent = `Enviado: ${label}`;
@@ -276,7 +277,7 @@ if (!ROOM || !ID) {
   }
   // ---- Escaleta: la manda el puente del directo; cualquiera puede saltar de tema ----
   window.addEventListener("message", e => {
-    if (e.source !== vdo.contentWindow || !e.data) return;
+    if (e.origin !== VDO_ORIGIN || e.source !== vdo.contentWindow || !e.data) return;
     const d = e.data.dataReceived;
     if (d && d.digiestado) {
       lastRx = Date.now();
@@ -342,7 +343,7 @@ function vista(rz) {
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
 const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 function orden(path, p = {}, silencio = false) {
-  document.getElementById("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: ID, t: Date.now() } } }, "*");
+  document.getElementById("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: ID, t: Date.now() } } }, VDO_ORIGIN);
   if (!silencio && navigator.vibrate) navigator.vibrate(25);
 }
 function pintarEscaleta() {
@@ -468,7 +469,7 @@ setInterval(() => {
 // ---- Micro y lo que se oye (API de VDO.Ninja dentro del recuadro del micro) ----
 let micOn = true, oido = 0;
 const OIDO = [["🔊", "OÍR", 1, false], ["🔉", "BAJO", 0.3, false], ["🔇", "NADA", 0, true]];
-function vdoApi(msg) { const f = document.getElementById("vdo"); try { f.contentWindow.postMessage(msg, "*"); } catch {} }
+function vdoApi(msg) { const f = document.getElementById("vdo"); try { f.contentWindow.postMessage(msg, VDO_ORIGIN); } catch {} }
 function toggleMic() {
   micOn = !micOn;
   vdoApi({ mic: micOn });

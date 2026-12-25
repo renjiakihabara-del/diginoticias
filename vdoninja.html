@@ -55,6 +55,9 @@ const ROOM = Q.get("room") || "";
 const PASS = Q.get("password") || "";
 const WS_URL = Q.get("ws") || "ws://127.0.0.1:8788";
 const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
+const VDO_ORIGIN = new URL(VDO).origin;
+// Clave local de Godot: la añade la pantalla de preparación al abrir el puente (no se publica en ningún sitio)
+const CLAVE = Q.get("clave") || "";
 const SCALE = parseFloat(Q.get("scale") || "25");     // valor de loudness que cuenta como "voz a tope"
 const MAP = {};                                       // streamID -> digimon
 (Q.get("map") || "").split(",").forEach(p => { const [a, b] = p.split(":"); if (a && b) MAP[a.trim()] = b.trim().toLowerCase(); });
@@ -73,7 +76,8 @@ function makeLinks() {
   // Página de invitados publicada en GitHub Pages (con ?guestpage=local usa la copia de esta carpeta)
   const PUBLIC_GUEST = "https://renjiakihabara-del.github.io/diginoticias/invitado.html";
   const gp = Q.get("guestpage");
-  const guestBase = gp === "local" ? location.href.split("?")[0].replace(/vdoninja\.html$/, "invitado.html") : (gp || PUBLIC_GUEST);
+  // Solo se aceptan la copia local o la publicada en tu GitHub Pages (un enlace manipulado no puede desviar a los invitados)
+  const guestBase = gp === "local" ? location.href.split("?")[0].replace(/vdoninja\.html$/, "invitado.html") : PUBLIC_GUEST;
   let html = "<p><b>Enlaces para los invitados</b>:</p><ul>";
   for (const id of ids) {
     const url = `${VDO}?room=${encodeURIComponent(room)}${pw}&push=${encodeURIComponent(id + "_" + sufijo(room))}&label=${encodeURIComponent(id)}&videodevice=0&autostart`;
@@ -94,16 +98,18 @@ function makeLinks() {
 let ws = null, levels = {}, labels = {}, lastSeen = {}, nMsgs = 0, nUpd = 0, nSnap = 0, lastMode = "";
 function connectWS() {
   try { ws = new WebSocket(WS_URL); } catch (e) { setTimeout(connectWS, 2000); return; }
-  ws.onopen = () => { setStat("ws", true, "conectado"); ws.send(JSON.stringify({ hello: "vdoninja" })); };
-  ws.onclose = () => { setStat("ws", false, "desconectado (¿está abierto Godot?)"); setTimeout(connectWS, 2000); };
+  ws.onopen = () => { setStat("ws", true, CLAVE ? "comprobando la clave…" : "falta la clave local: abre el puente desde la preparación de Godot"); ws.send(JSON.stringify({ hello: "vdoninja", clave: CLAVE })); };
+  ws.onclose = ev => { setStat("ws", false, ev.code === 4001 ? "Godot ha rechazado la clave local: abre el puente desde la preparación de Godot" : "desconectado (¿está abierto Godot?)"); setTimeout(connectWS, ev.code === 4001 ? 10000 : 2000); };
   ws.onerror = () => {};
   // Godot nos manda el estado (escaleta, plano, titulares) y lo repartimos a todos los móviles de la sala
   ws.onmessage = ev => {
     try {
       const d = JSON.parse(ev.data);
+      if (d.auth === true) setStat("ws", true, "conectado");
+      if (d.auth === false) setStat("ws", false, "clave local incorrecta: abre el puente desde la preparación de Godot");
       if (d.estado) { lastEstado = d.estado; difundirEstado(); }
       // Fotograma de la partida para la pizarra del móvil
-      if (d.foto && iframeRef) iframeRef.contentWindow.postMessage({ sendData: { digifoto: d.foto } }, "*");
+      if (d.foto && iframeRef) iframeRef.contentWindow.postMessage({ sendData: { digifoto: d.foto } }, VDO_ORIGIN);
     } catch {}
   };
 }
@@ -117,7 +123,7 @@ const CMD_OK = new Set(["/minijuego", "/minijuego/siguiente", "/minijuego/reset"
   "/video", "/video/off", "/video/preparar", "/apertura", "/creditos", "/comunidad/reset"]);
 function difundirEstado() {
   if (!iframeRef || !lastEstado) return;
-  iframeRef.contentWindow.postMessage({ sendData: { digiestado: lastEstado } }, "*");
+  iframeRef.contentWindow.postMessage({ sendData: { digiestado: lastEstado } }, VDO_ORIGIN);
 }
 function ordenRemota(c) {
   if (!c || typeof c.path !== "string" || !CMD_OK.has(c.path)) return;
@@ -166,8 +172,8 @@ function unlockAudio() {
   receptor?.ctx.resume();
   // Chrome solo deja analizar el audio tras un clic: reactivamos el medidor de VDO.Ninja
   if (!iframeRef) return;
-  iframeRef.contentWindow.postMessage({ getLoudness: false }, "*");
-  setTimeout(() => iframeRef.contentWindow.postMessage({ getLoudness: true }, "*"), 300);
+  iframeRef.contentWindow.postMessage({ getLoudness: false }, VDO_ORIGIN);
+  setTimeout(() => iframeRef.contentWindow.postMessage({ getLoudness: true }, VDO_ORIGIN), 300);
 }
 document.addEventListener("click", () => { if (iframeRef) iframeRef.focus(); }, { once: true });
 
@@ -184,15 +190,15 @@ function start() {
   iframe.onload = () => {
     setStat("vdo", true, "sala " + ROOM);
     const ask = () => {
-      iframe.contentWindow.postMessage({ getLoudness: true }, "*");
-      iframe.contentWindow.postMessage({ getStreamIDs: true }, "*");
+      iframe.contentWindow.postMessage({ getLoudness: true }, VDO_ORIGIN);
+      iframe.contentWindow.postMessage({ getStreamIDs: true }, VDO_ORIGIN);
     };
     ask();
-    setInterval(() => iframe.contentWindow.postMessage({ getStreamIDs: true }, "*"), 5000);
+    setInterval(() => iframe.contentWindow.postMessage({ getStreamIDs: true }, VDO_ORIGIN), 5000);
     setTimeout(ask, 3000);
   };
   window.addEventListener("message", e => {
-    if (e.source !== iframe.contentWindow || !e.data) return;
+    if (e.origin !== VDO_ORIGIN || e.source !== iframe.contentWindow || !e.data) return;
     const d = e.data;
     // Botones de emoción de la página del invitado (llegan por VDO.Ninja)
     const em = d.dataReceived && d.dataReceived.digiemote;
