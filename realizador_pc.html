@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Seguridad: solo se cargan cosas de esta web, de VDO.Ninja y de imágenes https; nada de scripts de fuera -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob:; frame-src 'self' https://vdo.ninja; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIGI·NOTICIAS · Realización PC</title>
 <style>
@@ -390,6 +393,8 @@ input,textarea,select{font-size:1em;padding:.7em;background:#0c172d}
 
 <script>
 const Q = new URLSearchParams(location.search);
+// Clave de realizador (solo en tus enlaces): con ella recibes el estado completo y puedes usarlo todo
+const CREAL = Q.get("creal") || "";
 const ROOM = Q.get("room") || "", PASS = Q.get("password") || "";
 const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
@@ -430,7 +435,7 @@ function entrar() {
 function cmd(path, p = {}) {
   if(!ROOM) return toast("Falta la sala");
   if(path==="/pregunta/borrar" && !confirmar("¿Descartar esta pregunta?"))return;
-  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: FROM, t: Date.now() } } }, new URL(VDO).origin);
+  $("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: FROM, t: Date.now(), ...(CREAL ? { k: CREAL } : {}) } } }, new URL(VDO).origin);
   if (navigator.vibrate) navigator.vibrate(25);
   if (path !== "/estado") toast("Enviado ✓");
 }
@@ -791,7 +796,7 @@ function pintar(){
   if (document.activeElement !== $("r_head")) $("r_head").placeholder = estado.headline || "Titular";
   if (document.activeElement !== $("r_tick")) $("r_tick").placeholder = estado.ticker || "Texto de la barra";
   // Chat: preguntas y encuesta
-  const qs = estado.preguntas || [];
+  const qs = (estado.preguntas || []).filter(q => q && q.texto);
   $("nq").textContent = qs.length ? `(${qs.length})` : "";
   $("pregs").innerHTML = qs.map(q => `
     <div class="item"><div class="txt" onclick="cmd('/pregunta/mostrar',{id:${Number(q.id)}})"><b style="white-space:normal">${esc(q.texto)}</b><small>@${esc(q.usuario || "anónimo")} · toca para mostrar</small></div>
@@ -822,7 +827,9 @@ else{
   $("vdo").src = `${VDO}?room=${encodeURIComponent(ROOM)}${pw}&push=${encodeURIComponent("rz" + sufijo(ROOM) + Math.random().toString(36).slice(2, 7))}&label=realizador&datamode&autostart`;
   window.addEventListener("message", e => {
     if (e.origin !== new URL(VDO).origin || e.source !== $("vdo").contentWindow || !e.data) return;
-    const d = e.data.dataReceived;
+    const d0 = e.data.dataReceived;
+    // Con clave de realizador se usa el estado completo; sin ella, el de los invitados
+    const d = d0 && { digifoto: d0.digifoto, digiestado: CREAL ? d0.digiestadoR : d0.digiestado };
     if (d && d.digifoto) {
       $("pz").style.backgroundImage = `url(data:image/jpeg;base64,${d.digifoto})`; $("pz_hint").style.display = "none"; limpiarPz();
     }

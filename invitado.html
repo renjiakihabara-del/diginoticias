@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Seguridad: solo se cargan cosas de esta web, de VDO.Ninja y de imágenes https; nada de scripts de fuera -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob:; frame-src 'self' https://vdo.ninja; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DIGI·NOTICIAS · Invitado</title>
 <style>
@@ -230,6 +233,8 @@ const Q = new URLSearchParams(location.search);
 const ROOM = Q.get("room") || "", PASS = Q.get("password") || "", ID = (Q.get("id") || "").toLowerCase();
 const VDO = (Q.get("server") || "https://vdo.ninja/").replace(/\/?$/, "/");
 const VDO_ORIGIN = new URL(VDO).origin;
+// Solo en el enlace «presentando y dirigiendo» (el tuyo): las órdenes cuentan como del realizador
+const CREAL = Q.get("creal") || "";
 const COLORS = { gatomon:"#ffd65c", dracomon:"#3fd07a", duftmon:"#7a5cff", gatchmon:"#19d3ff" };
 const EMOTES = [
   ["sorpresa","😮","Sorpresa"], ["emocion","🤩","Emoción"], ["risa","😂","Risa"], ["enfado","😠","Enfado"],
@@ -334,7 +339,7 @@ function vista(rz) {
   const f = document.getElementById("rz");
   if (rz && !f.src) {   // se conecta la primera vez que se abre
     const pw = PASS ? "&password=" + encodeURIComponent(PASS) : "";
-    f.src = `realizador.html?room=${encodeURIComponent(ROOM)}${pw}&embed=1&from=${encodeURIComponent(ID)}${DIRECTOR ? "" : "&modo=invitado"}`;
+    f.src = `realizador.html?room=${encodeURIComponent(ROOM)}${pw}&embed=1&from=${encodeURIComponent(ID)}${DIRECTOR ? (CREAL ? "&creal=" + encodeURIComponent(CREAL) : "") : "&modo=invitado"}`;
   }
   document.querySelectorAll("#rztab button").forEach((b, i) => b.classList.toggle("act", (i === 1) === rz));
   document.getElementById("rz").style.display = rz ? "block" : "none";
@@ -343,7 +348,7 @@ function vista(rz) {
 const NAMES = { gatomon:"Gatomon", dracomon:"Dracomon", duftmon:"Duftmon", gatchmon:"Gatchmon" };
 const escH = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 function orden(path, p = {}, silencio = false) {
-  document.getElementById("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: ID, t: Date.now() } } }, VDO_ORIGIN);
+  document.getElementById("vdo").contentWindow.postMessage({ sendData: { digicmd: { path, p, from: ID, t: Date.now(), ...(CREAL ? { k: CREAL } : {}) } } }, VDO_ORIGIN);
   if (!silencio && navigator.vibrate) navigator.vibrate(25);
 }
 function pintarEscaleta() {
@@ -401,7 +406,7 @@ function pintarSeccion() {
   else if (sec === "pregunta") {
     const q = escaleta.pregunta_actual || {}, n = (escaleta.preguntas || []).length;
     html += `<div style="grid-column:1/-1;font-size:14px;margin-bottom:4px">${q.texto ? `<b>@${escH(q.usuario || "")}</b>: ${escH(q.texto)}` : "Sin pregunta en pantalla"} · ${n} en cola</div>
-      <button style="grid-column:span 2" onclick="orden('/pregunta/siguiente',{})">⏭ Siguiente</button><button style="grid-column:span 2" onclick="orden('/pregunta/ocultar',{})">✖ Quitar</button>`;
+      ${CREAL ? `<button style="grid-column:span 2" onclick="orden('/pregunta/siguiente',{})">⏭ Siguiente</button>` : ""}<button style="grid-column:span ${CREAL ? 2 : 4}" onclick="orden('/pregunta/ocultar',{})">✖ Quitar</button>`;
   } else if (sec === "encuesta") {
     const e = escaleta.encuesta || {};
     html += e.opciones ? `<div style="grid-column:1/-1;font-size:14px;margin-bottom:4px">${escH(e.pregunta || "")} · ${e.fin ? "terminada" : Math.ceil(e.quedan || 0) + " s"}<br>${e.opciones.map((o, i) => `${escH(o)}: <b>${(e.votos || [])[i] || 0}</b>`).join(" · ")}</div>
@@ -568,7 +573,8 @@ function tpLanzar(i, manual) {
   const c = tpCmds[i]; if (!c) return;
   if (c.hecho && !manual) return;
   c.hecho = true;
-  tpOrden(c);
+  // Godot lee la orden de su propia escaleta (no se puede colar nada que no esté en el guion)
+  orden("/guion/lanzar", { tema: escaleta ? escaleta.current : -1, i: c.id });
   const el = document.querySelector(`#tp_txt .cmd[data-i="${i}"]`); if (el) el.classList.add("hecho");
   document.getElementById("estado").textContent = `Lanzado: ${ICON[c.cmd] || c.cmd}`;
 }
